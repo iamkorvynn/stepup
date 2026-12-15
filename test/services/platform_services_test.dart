@@ -77,5 +77,43 @@ void main() {
       expect(LocalNotificationScheduler.eveningNudgeId, 1002);
       expect(LocalNotificationScheduler.channelId, 'stepup_reminders');
     });
+
+    test('LocalNotificationScheduler skips mobile calls when reminders disabled on desktop', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final scheduler = LocalNotificationScheduler();
+      await scheduler.initialize();
+      await scheduler.syncReminders(
+        settings: const UserSettings(
+          reminderEnabled: false,
+          eveningNudgeEnabled: false,
+        ),
+        todayGoalMet: true,
+      );
+      await scheduler.cancelAll();
+    });
+
+    test('AppPermissionStatus covers all enum values for isGranted and needsSettings', () {
+      for (final status in AppPermissionStatus.values) {
+        expect(status.isGranted, status == AppPermissionStatus.granted);
+        expect(
+          status.needsSettings,
+          status == AppPermissionStatus.permanentlyDenied,
+        );
+      }
+    });
+
+    test('DevicePedometerClient reports supported on Android/iOS target platforms', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      expect(const DevicePedometerClient().isSupported, isTrue);
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      expect(const DevicePedometerClient().isSupported, isTrue);
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      expect(const DevicePedometerClient().isSupported, isFalse);
+
+      debugDefaultTargetPlatformOverride = null;
+    });
   });
 }
