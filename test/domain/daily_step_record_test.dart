@@ -129,5 +129,92 @@ void main() {
       expect(restored.note, isNull);
       expect(restored.updatedAtMillis, 0);
     });
+
+    test('hasAnyActivity is true when only manualSteps is non-zero or negative', () {
+      const manualOnly = DailyStepRecord(
+        dateKey: '2026-12-15',
+        manualSteps: 400,
+        goalSteps: 10000,
+        updatedAtMillis: 10,
+      );
+      expect(manualOnly.hasAnyActivity, isTrue);
+
+      const negManual = DailyStepRecord(
+        dateKey: '2026-12-15',
+        manualSteps: -200,
+        goalSteps: 10000,
+        updatedAtMillis: 10,
+      );
+      expect(negManual.hasAnyActivity, isTrue);
+      expect(negManual.totalSteps, 0);
+    });
+
+    test('copyWith updates sensor, manual, goal, note, and updatedAtMillis independently', () {
+      const base = DailyStepRecord(
+        dateKey: '2026-12-15',
+        sensorSteps: 1000,
+        manualSteps: 500,
+        goalSteps: 8000,
+        note: 'Morning',
+        updatedAtMillis: 1,
+      );
+      final updated = base.copyWith(
+        sensorSteps: 2500,
+        manualSteps: 750,
+        goalSteps: 12000,
+        note: 'Evening',
+        updatedAtMillis: 2,
+      );
+      expect(updated.dateKey, '2026-12-15');
+      expect(updated.sensorSteps, 2500);
+      expect(updated.manualSteps, 750);
+      expect(updated.goalSteps, 12000);
+      expect(updated.note, 'Evening');
+      expect(updated.updatedAtMillis, 2);
+      expect(updated.totalSteps, 3250);
+    });
+
+    test('equality distinguishes dateKey, sensorSteps, manualSteps, goalSteps, and note', () {
+      const base = DailyStepRecord(
+        dateKey: '2026-12-15',
+        sensorSteps: 1000,
+        manualSteps: 200,
+        goalSteps: 10000,
+        note: 'Walk',
+        updatedAtMillis: 5,
+      );
+      expect(base == base.copyWith(dateKey: '2026-12-14'), isFalse);
+      expect(base == base.copyWith(sensorSteps: 1001), isFalse);
+      expect(base == base.copyWith(manualSteps: 201), isFalse);
+      expect(base == base.copyWith(goalSteps: 9000), isFalse);
+      expect(base == base.copyWith(note: 'Run'), isFalse);
+    });
+
+    test('uncappedProgressRatio exceeds 1.0 proportionally for surplus days', () {
+      const doubleGoal = DailyStepRecord(
+        dateKey: '2026-12-15',
+        sensorSteps: 20000,
+        goalSteps: 10000,
+        updatedAtMillis: 10,
+      );
+      expect(doubleGoal.progressRatio, 1.0);
+      expect(doubleGoal.uncappedProgressRatio, closeTo(2.0, 1e-6));
+      expect(doubleGoal.surplusSteps, 10000);
+      expect(doubleGoal.remainingSteps, 0);
+    });
+
+    test('handles negative goalSteps safely as zero target', () {
+      const negGoal = DailyStepRecord(
+        dateKey: '2026-12-15',
+        sensorSteps: 1500,
+        goalSteps: -500,
+        updatedAtMillis: 10,
+      );
+      expect(negGoal.goalMet, isFalse);
+      expect(negGoal.progressRatio, 0.0);
+      expect(negGoal.uncappedProgressRatio, 0.0);
+      expect(negGoal.remainingSteps, 0);
+      expect(negGoal.surplusSteps, 0);
+    });
   });
 }
