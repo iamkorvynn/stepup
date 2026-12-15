@@ -29,16 +29,12 @@ enum SensorStreamState {
 class StepController extends ChangeNotifier {
   StepController({
     required StepRepository stepRepository,
-    required SettingsRepository settingsRepository,
-    required PedometerClient pedometerClient,
-    required PermissionService permissionService,
-    required NotificationScheduler notificationScheduler,
+    required this._settingsRepository,
+    required this._pedometerClient,
+    required this._permissionService,
+    required this._notificationScheduler,
     DateTime Function()? clock,
   })  : _stepRepository = stepRepository,
-        _settingsRepository = settingsRepository,
-        _pedometerClient = pedometerClient,
-        _permissionService = permissionService,
-        _notificationScheduler = notificationScheduler,
         _sensorSync = SensorSyncService(stepRepository),
         _clock = clock ?? DateTime.now;
 
