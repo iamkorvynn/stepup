@@ -23,7 +23,7 @@ class AnimatedCounterText extends StatelessWidget {
   Widget build(BuildContext context) {
     final effectiveDuration = MotionConfig.duration(context, duration);
     return TweenAnimationBuilder<int>(
-      tween: IntTween(begin: value, end: value),
+      tween: IntTween(begin: 0, end: value),
       duration: effectiveDuration,
       curve: MotionConfig.easeOut,
       builder: (context, animatedValue, _) {

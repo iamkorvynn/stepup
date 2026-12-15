@@ -46,7 +46,7 @@ class GoalProgressRing extends StatelessWidget {
       label:
           '$steps of $goalSteps steps today, $percent percent of daily goal',
       child: TweenAnimationBuilder<double>(
-        tween: Tween<double>(begin: ratio, end: ratio),
+        tween: Tween<double>(begin: 0.0, end: ratio),
         duration: duration,
         curve: MotionConfig.easeOut,
         builder: (context, animatedRatio, _) {
