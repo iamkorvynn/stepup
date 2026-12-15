@@ -81,7 +81,7 @@ void main() {
         _rec('2026-12-14', 6000),
         _rec('2026-12-15', 8000),
       ]);
-      expect(stats.activeDays, 2);
+      expect(stats.activeDaysCount, 2);
       expect(stats.totalSteps, 14000);
       expect(stats.dailyAverage, 7000);
       expect(stats.bestDayKey, '2026-12-15');
@@ -90,7 +90,7 @@ void main() {
     test('handles empty record list cleanly with null bestDayKey', () {
       final stats = HistoryStats.fromRecords(const []);
       expect(stats.totalSteps, 0);
-      expect(stats.activeDays, 0);
+      expect(stats.activeDaysCount, 0);
       expect(stats.dailyAverage, 0);
       expect(stats.bestDaySteps, 0);
       expect(stats.bestDayKey, isNull);

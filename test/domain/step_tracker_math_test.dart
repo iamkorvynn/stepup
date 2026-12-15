@@ -195,23 +195,36 @@ void main() {
       expect(restored.currentDaySensorSteps, 5500);
     });
 
-    test('handles checkpoint with null baseline or null lastRawBootSteps on same day', () {
-      const partial = SensorCheckpoint(
+    test('re-anchors when lastRawBootSteps is null and falls back to prevRaw when baseline is null', () {
+      const missingLastRaw = SensorCheckpoint(
         activeDateKey: '2026-12-15',
         accumulatedBeforeReset: 200,
         updatedAtMillis: 1000,
       );
-      final out = StepTrackerMath.processSensorReading(
-        currentCheckpoint: partial,
+      final anchored = StepTrackerMath.processSensorReading(
+        currentCheckpoint: missingLastRaw,
         rawBootSteps: 1500,
         nowDateKey: '2026-12-15',
         nowMillis: 2000,
       );
-      expect(out.detectedReboot, isFalse);
-      expect(out.detectedRollover, isFalse);
-      expect(out.sensorStepsForDate, 200);
-      expect(out.checkpoint.dayBaselineRawSteps, 1500);
-      expect(out.checkpoint.lastRawBootSteps, 1500);
+      expect(anchored.sensorStepsForDate, 0);
+      expect(anchored.checkpoint.dayBaselineRawSteps, 1500);
+      expect(anchored.checkpoint.lastRawBootSteps, 1500);
+
+      const missingBaseline = SensorCheckpoint(
+        activeDateKey: '2026-12-15',
+        lastRawBootSteps: 1500,
+        accumulatedBeforeReset: 200,
+        updatedAtMillis: 2000,
+      );
+      final continued = StepTrackerMath.processSensorReading(
+        currentCheckpoint: missingBaseline,
+        rawBootSteps: 1750,
+        nowDateKey: '2026-12-15',
+        nowMillis: 3000,
+      );
+      expect(continued.sensorStepsForDate, 450);
+      expect(continued.checkpoint.dayBaselineRawSteps, 1500);
     });
   });
 }
