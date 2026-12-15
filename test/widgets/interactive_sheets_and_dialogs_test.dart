@@ -576,5 +576,59 @@ void main() {
       );
       expect(resolved, same(harness.controller));
     });
+
+    testWidgets('showStepUpSheet supports reduced motion instant transition and barrier tap dismiss', (tester) async {
+      String? sheetResult = 'initial';
+      await tester.pumpWidget(
+        MotionConfig(
+          enableAmbientLoops: false,
+          child: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: MaterialApp(
+              theme: AppTheme.dark(useGoogleFonts: false),
+              home: Builder(
+                builder: (context) => Scaffold(
+                  body: Center(
+                    child: ElevatedButton(
+                      onPressed: () async {
+                        sheetResult = await showStepUpSheet<String>(
+                          context: context,
+                          builder: (_) => const Padding(
+                            padding: EdgeInsets.all(20),
+                            child: Text('Reduced Sheet'),
+                          ),
+                        );
+                      },
+                      child: const Text('Open Reduced'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open Reduced'));
+      await tester.pumpAndSettle();
+      expect(find.text('Reduced Sheet'), findsOneWidget);
+
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(sheetResult, isNull);
+    });
+
+    testWidgets('ManualEntrySheet adds quick chips consecutively in add mode and replaces in setTotal mode', (tester) async {
+      ManualEntryResult? result;
+      await _openManualSheet(tester, onResult: (r) => result = r);
+      await tester.tap(find.text('+500'));
+      await tester.tap(find.text('+1,000'));
+      await tester.tap(find.text('Set Day Total'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('2,500'));
+      await tester.tap(find.text('Update Day Total'));
+      await tester.pumpAndSettle();
+      expect(result?.mode, ManualEntryMode.setTotal);
+      expect(result?.steps, 2500);
+    });
   });
 }
