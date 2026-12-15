@@ -485,5 +485,63 @@ void main() {
       expect(monthStats.activeDaysCount, 3);
       expect(monthStats.bestDayKey, '2026-12-01');
     });
+
+    test('addManualSteps for a past date does not trigger today goalReachedEvents', () async {
+      await controller.initialize();
+      await controller.addManualSteps(12000, dateKey: '2026-12-13', note: 'Weekend hike');
+      expect(controller.todaySteps, 0);
+      expect(controller.goalReachedEvents, 0);
+      final past = await stepRepo.getRecord('2026-12-13');
+      expect(past?.totalSteps, 12000);
+      expect(past?.goalMet, isTrue);
+    });
+
+    test('setDayTotalSteps re-triggers goalReachedEvents if lowered below goal then raised again', () async {
+      await controller.initialize();
+      await controller.setDayTotalSteps(controller.todayKey, 10500);
+      expect(controller.goalReachedEvents, 1);
+
+      await controller.setDayTotalSteps(controller.todayKey, 4000);
+      expect(controller.todayRecord.goalMet, isFalse);
+      expect(notifications.lastTodayGoalMet, isFalse);
+
+      await controller.setDayTotalSteps(controller.todayKey, 10000);
+      expect(controller.todayRecord.goalMet, isTrue);
+      expect(controller.goalReachedEvents, 2);
+      expect(notifications.lastTodayGoalMet, isTrue);
+    });
+
+    test('refresh cancels active sensor stream when activity permission is revoked', () async {
+      permissions.activityStatus = AppPermissionStatus.granted;
+      await controller.initialize();
+      expect(controller.sensorState, SensorStreamState.listening);
+
+      permissions.activityStatus = AppPermissionStatus.denied;
+      await controller.refresh();
+      expect(controller.sensorState, SensorStreamState.permissionRequired);
+    });
+
+    test('updateSettings sanitizes bounds and preserves today record goal when goal unchanged', () async {
+      await controller.initialize();
+      await controller.addManualSteps(2000);
+      final beforeUpdatedAt = controller.todayRecord.updatedAtMillis;
+
+      await controller.updateSettings(
+        controller.settings.copyWith(
+          dailyStepGoal: 10000,
+          weightKg: 999,
+          strideLengthMeters: 0.05,
+        ),
+      );
+      expect(controller.settings.weightKg, UserSettings.maxWeightKg);
+      expect(controller.settings.strideLengthMeters, UserSettings.minStrideLengthMeters);
+      expect(controller.todayRecord.updatedAtMillis, beforeUpdatedAt);
+    });
+
+    test('enters unavailable sensorState when activityPermission is unavailable', () async {
+      permissions.activityStatus = AppPermissionStatus.unavailable;
+      await controller.initialize();
+      expect(controller.sensorState, SensorStreamState.unavailable);
+    });
   });
 }
