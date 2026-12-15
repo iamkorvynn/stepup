@@ -57,18 +57,23 @@ class ChartRangeSelector extends StatelessWidget {
                   children: ChartRange.values.map((range) {
                     final active = range == selected;
                     return Expanded(
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => onChanged(range),
-                        child: Center(
-                          child: AnimatedDefaultTextStyle(
-                            duration: duration,
-                            style: theme.textTheme.labelLarge!.copyWith(
-                              color: active
-                                  ? theme.colorScheme.primary
-                                  : theme.colorScheme.onSurfaceVariant,
+                      child: Semantics(
+                        button: true,
+                        selected: active,
+                        label: range.label,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => onChanged(range),
+                          child: Center(
+                            child: AnimatedDefaultTextStyle(
+                              duration: duration,
+                              style: theme.textTheme.labelLarge!.copyWith(
+                                color: active
+                                    ? theme.colorScheme.primary
+                                    : theme.colorScheme.onSurfaceVariant,
+                              ),
+                              child: Text(range.label),
                             ),
-                            child: Text(range.label),
                           ),
                         ),
                       ),
