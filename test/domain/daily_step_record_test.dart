@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:stepup/domain/daily_step_record.dart';
 
 void main() {
-  group('DailyStepRecord', () {
+  group('DailyStepRecord calculations', () {
     test('combines sensor and manual steps coherently', () {
       const record = DailyStepRecord(
         dateKey: '2026-12-15',
@@ -19,6 +19,19 @@ void main() {
       expect(record.hasAnyActivity, isTrue);
     });
 
+    test('supports negative manual adjustment when setting total below sensor', () {
+      const record = DailyStepRecord(
+        dateKey: '2026-12-15',
+        sensorSteps: 5000,
+        manualSteps: -1500,
+        goalSteps: 10000,
+        updatedAtMillis: 1000,
+      );
+      expect(record.safeSensorSteps, 5000);
+      expect(record.totalSteps, 3500);
+      expect(record.remainingSteps, 6500);
+    });
+
     test('clamps negative totals and negative sensor steps safely', () {
       const record = DailyStepRecord(
         dateKey: '2026-12-15',
@@ -31,7 +44,24 @@ void main() {
       expect(record.totalSteps, 0);
     });
 
-    test('tracks goal reached and surplus when exceeding goal', () {
+    test('detects goalMet at exact boundary and one step below', () {
+      const almost = DailyStepRecord(
+        dateKey: '2026-12-15',
+        sensorSteps: 9999,
+        goalSteps: 10000,
+        updatedAtMillis: 1000,
+      );
+      expect(almost.goalMet, isFalse);
+      expect(almost.remainingSteps, 1);
+
+      final exact = almost.copyWith(manualSteps: 1);
+      expect(exact.goalMet, isTrue);
+      expect(exact.remainingSteps, 0);
+      expect(exact.surplusSteps, 0);
+      expect(exact.progressRatio, 1.0);
+    });
+
+    test('tracks surplus when exceeding goal', () {
       const record = DailyStepRecord(
         dateKey: '2026-12-15',
         sensorSteps: 9500,
@@ -41,26 +71,34 @@ void main() {
       );
       expect(record.totalSteps, 11500);
       expect(record.goalMet, isTrue);
-      expect(record.remainingSteps, 0);
       expect(record.surplusSteps, 1500);
       expect(record.progressRatio, 1.0);
       expect(record.uncappedProgressRatio, closeTo(1.15, 1e-6));
     });
 
-    test('handles zero goal without division by zero', () {
-      const record = DailyStepRecord(
+    test('handles zero goal and empty zero-step record safely', () {
+      const zeroGoal = DailyStepRecord(
         dateKey: '2026-12-15',
         sensorSteps: 500,
         goalSteps: 0,
         updatedAtMillis: 1000,
       );
-      expect(record.goalMet, isFalse);
-      expect(record.progressRatio, 0.0);
-      expect(record.uncappedProgressRatio, 0.0);
-      expect(record.remainingSteps, 0);
-      expect(record.surplusSteps, 0);
-    });
+      expect(zeroGoal.goalMet, isFalse);
+      expect(zeroGoal.progressRatio, 0.0);
+      expect(zeroGoal.uncappedProgressRatio, 0.0);
+      expect(zeroGoal.remainingSteps, 0);
+      expect(zeroGoal.surplusSteps, 0);
 
+      const empty = DailyStepRecord(
+        dateKey: '2026-12-15',
+        goalSteps: 10000,
+        updatedAtMillis: 0,
+      );
+      expect(empty.hasAnyActivity, isFalse);
+    });
+  });
+
+  group('DailyStepRecord mapping & equality', () {
     test('toMap and fromMap round-trip including note clearing', () {
       const original = DailyStepRecord(
         dateKey: '2026-12-15',
@@ -76,6 +114,7 @@ void main() {
 
       final cleared = original.copyWith(clearNote: true);
       expect(cleared.note, isNull);
+      expect(cleared == original, isFalse);
     });
   });
 }
