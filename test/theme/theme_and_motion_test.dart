@@ -304,5 +304,30 @@ void main() {
       expect(a.updateShouldNotify(b), isFalse);
       expect(a.updateShouldNotify(c), isTrue);
     });
+
+    test('all AppIcons active/variant aliases use MaterialIcons consistently', () {
+      const aliases = <IconData>[
+        AppIcons.todayActive,
+        AppIcons.historyActive,
+        AppIcons.settingsActive,
+        AppIcons.streakOutline,
+        AppIcons.walking,
+      ];
+      for (final icon in aliases) {
+        expect(icon.fontFamily, 'MaterialIcons');
+      }
+    });
+
+    test('AppTheme configures flat AppBarTheme, floating SnackBarTheme, and rounded DialogTheme', () {
+      for (final theme in [
+        AppTheme.light(useGoogleFonts: false),
+        AppTheme.dark(useGoogleFonts: false),
+      ]) {
+        expect(theme.appBarTheme.elevation, 0);
+        expect(theme.appBarTheme.scrolledUnderElevation, 0);
+        expect(theme.snackBarTheme.behavior, SnackBarBehavior.floating);
+        expect(theme.dialogTheme.shape, isA<RoundedRectangleBorder>());
+      }
+    });
   });
 }
