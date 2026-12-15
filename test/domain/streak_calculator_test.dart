@@ -160,5 +160,96 @@ void main() {
       expect(summary.currentStreak, 0);
       expect(summary.longestStreak, 2);
     });
+
+    test('computes streaks cleanly across leap-day Feb 29 and year-end Dec 31', () {
+      final leapStreak = StreakCalculator.calculate(
+        records: [
+          _rec('2024-02-28', 10000),
+          _rec('2024-02-29', 10000),
+          _rec('2024-03-01', 10000),
+        ],
+        todayKey: '2024-03-01',
+      );
+      expect(leapStreak.currentStreak, 3);
+      expect(leapStreak.longestStreak, 3);
+
+      final nyStreak = StreakCalculator.calculate(
+        records: [
+          _rec('2025-12-30', 10000),
+          _rec('2025-12-31', 10000),
+          _rec('2026-01-01', 10000),
+        ],
+        todayKey: '2026-01-01',
+      );
+      expect(nyStreak.currentStreak, 3);
+      expect(nyStreak.longestStreak, 3);
+    });
+
+    test('breaks streak when negative manual adjustment drops day below goal', () {
+      final summary = StreakCalculator.calculate(
+        records: [
+          _rec('2026-12-13', 10500),
+          _rec('2026-12-14', 10500, manual: -1000),
+          _rec('2026-12-15', 10500),
+        ],
+        todayKey: '2026-12-15',
+      );
+      expect(summary.currentStreak, 1);
+      expect(summary.longestStreak, 1);
+    });
+
+    test('respects custom per-day lowered goal snapshots in streak evaluation', () {
+      final summary = StreakCalculator.calculate(
+        records: [
+          _rec('2026-12-13', 5500, goal: 5000),
+          _rec('2026-12-14', 5200, goal: 5000),
+          _rec('2026-12-15', 6000, goal: 10000),
+        ],
+        todayKey: '2026-12-15',
+      );
+      expect(summary.currentStreak, 2);
+      expect(summary.longestStreak, 2);
+      expect(summary.todayGoalMet, isFalse);
+    });
+
+    test('identifies longest historical streak across multiple separated islands', () {
+      final summary = StreakCalculator.calculate(
+        records: [
+          _rec('2026-11-01', 10000),
+          _rec('2026-11-02', 10000),
+          _rec('2026-11-10', 10000),
+          _rec('2026-11-11', 10000),
+          _rec('2026-11-12', 10000),
+          _rec('2026-11-13', 10000),
+          _rec('2026-12-14', 10000),
+          _rec('2026-12-15', 10000),
+        ],
+        todayKey: '2026-12-15',
+      );
+      expect(summary.currentStreak, 2);
+      expect(summary.longestStreak, 4);
+    });
+
+    test('returns 1-day streak when only today meets the goal', () {
+      final summary = StreakCalculator.calculate(
+        records: [_rec('2026-12-15', 10000)],
+        todayKey: '2026-12-15',
+      );
+      expect(summary.currentStreak, 1);
+      expect(summary.longestStreak, 1);
+      expect(summary.todayGoalMet, isTrue);
+    });
+
+    test('uses last record when duplicate dateKey entries appear in input', () {
+      final summary = StreakCalculator.calculate(
+        records: [
+          _rec('2026-12-15', 2000),
+          _rec('2026-12-15', 10500),
+        ],
+        todayKey: '2026-12-15',
+      );
+      expect(summary.currentStreak, 1);
+      expect(summary.todayGoalMet, isTrue);
+    });
   });
 }
