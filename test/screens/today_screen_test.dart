@@ -208,5 +208,110 @@ void main() {
       expect(find.textContaining(RegExp(r'\d+\.\d+ mi\b')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('sets today total via Edit Today button while keeping sensor steps intact', (tester) async {
+      _usePhoneViewport(tester);
+      final harness = await StepUpTestHarness.create(
+        initialActivityPermission: AppPermissionStatus.granted,
+        initialRecords: const [
+          DailyStepRecord(
+            dateKey: '2026-12-15',
+            sensorSteps: 4000,
+            manualSteps: 500,
+            goalSteps: 10000,
+            updatedAtMillis: 100,
+          ),
+        ],
+      );
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Edit Today'));
+      await tester.pumpAndSettle();
+      expect(find.text('Update Day Total'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Target total steps'),
+        '6500',
+      );
+      await tester.tap(find.text('Update Day Total'));
+      await tester.pumpAndSettle();
+
+      expect(harness.controller.todayRecord.sensorSteps, 4000);
+      expect(harness.controller.todayRecord.manualSteps, 2500);
+      expect(harness.controller.todaySteps, 6500);
+    });
+
+    testWidgets('shows Walking chip when pedestrianStatus emits walking and Step sensor paused on error', (tester) async {
+      _usePhoneViewport(tester);
+      final harness = await StepUpTestHarness.create(
+        initialActivityPermission: AppPermissionStatus.granted,
+      );
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
+
+      harness.pedometer.statusController.add('walking');
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.pumpAndSettle();
+      expect(find.text('Walking'), findsOneWidget);
+
+      harness.pedometer.stepController.addError(StateError('hardware disconnected'));
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.pumpAndSettle();
+      expect(find.text('Sensor error'), findsOneWidget);
+      expect(find.text('Step sensor paused'), findsOneWidget);
+    });
+
+    testWidgets('supports dark mode and quick-add +500 and +1,000 chips', (tester) async {
+      _usePhoneViewport(tester);
+      final harness = await StepUpTestHarness.create(
+        initialSettings: const UserSettings(themeMode: ThemeMode.dark),
+      );
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(ActionChip, '+500'));
+      await tester.pumpAndSettle();
+      // Wait for SnackBar to dismiss before tapping the chip underneath it.
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ActionChip, '+1,000'));
+      await tester.pumpAndSettle();
+
+      expect(harness.controller.todaySteps, 1500);
+      expect(find.text('1,500'), findsWidgets);
+    });
+
+    testWidgets('logs first steps from EmptyStepsIllustration CTA when today has zero steps', (tester) async {
+      _usePhoneViewport(tester);
+      final harness = await StepUpTestHarness.create();
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Log First Steps'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text('Log First Steps'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Log First Steps'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Log steps manually'), findsOneWidget);
+      await tester.tap(find.text('+2,500').last);
+      await tester.tap(find.text('Save Added Steps'));
+      await tester.pumpAndSettle();
+
+      expect(harness.controller.todaySteps, 2500);
+    });
   });
 }
