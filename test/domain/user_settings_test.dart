@@ -124,5 +124,51 @@ void main() {
       expect(restored.reminderHour, 23);
       expect(restored.reminderMinute, 0);
     });
+
+    test('fromJson handles integer numeric values for double fields safely', () {
+      final restored = UserSettings.fromJson({
+        'strideLengthMeters': 1,
+        'weightKg': 75,
+        'reminderEnabled': true,
+        'eveningNudgeEnabled': true,
+      });
+      expect(restored.strideLengthMeters, 1.0);
+      expect(restored.weightKg, 75.0);
+      expect(restored.reminderEnabled, isTrue);
+      expect(restored.eveningNudgeEnabled, isTrue);
+    });
+
+    test('equality distinguishes stride, weight, unitSystem, and reminder toggles', () {
+      const a = UserSettings();
+      expect(a == a.copyWith(strideLengthMeters: 0.80), isFalse);
+      expect(a == a.copyWith(weightKg: 82.0), isFalse);
+      expect(a == a.copyWith(unitSystem: UnitSystem.imperial), isFalse);
+      expect(a == a.copyWith(reminderEnabled: true), isFalse);
+      expect(a == a.copyWith(eveningNudgeEnabled: true), isFalse);
+      expect(a == a.copyWith(reminderMinute: 15), isFalse);
+      expect(a == a.copyWith(eveningNudgeHour: 21), isFalse);
+      expect(a == a.copyWith(eveningNudgeMinute: 30), isFalse);
+    });
+
+    test('fromJson parses all ThemeMode and UnitSystem enum names accurately', () {
+      for (final mode in ThemeMode.values) {
+        final s = UserSettings.fromJson({'themeMode': mode.name});
+        expect(s.themeMode, mode);
+      }
+      for (final unit in UnitSystem.values) {
+        final s = UserSettings.fromJson({'unitSystem': unit.name});
+        expect(s.unitSystem, unit);
+      }
+    });
+
+    test('copyWith with no arguments returns an equal UserSettings instance', () {
+      const original = UserSettings(
+        dailyStepGoal: 9500,
+        strideLengthMeters: 0.78,
+        weightKg: 72.5,
+      );
+      expect(original.copyWith(), original);
+      expect(original.copyWith().hashCode, original.hashCode);
+    });
   });
 }
