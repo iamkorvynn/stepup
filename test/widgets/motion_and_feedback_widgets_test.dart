@@ -187,5 +187,63 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('2,500'), findsOneWidget);
     });
+
+    testWidgets('AnimatedCounterText counts down smoothly when value decreases and jumps under reduced motion', (tester) async {
+      await tester.pumpWidget(_wrapMotion(
+        const AnimatedCounterText(value: 5000),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('5,000'), findsOneWidget);
+
+      await tester.pumpWidget(_wrapMotion(
+        const AnimatedCounterText(value: 1200),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('1,200'), findsOneWidget);
+
+      await tester.pumpWidget(_wrapMotion(
+        const AnimatedCounterText(value: 8400),
+        disableAnimations: true,
+      ));
+      await tester.pump();
+      expect(find.text('8,400'), findsOneWidget);
+    });
+
+    testWidgets('EmptyStepsIllustration animates smoothly when ambient loops are enabled', (tester) async {
+      await tester.pumpWidget(_wrapMotion(
+        EmptyStepsIllustration(onAddSteps: () {}),
+        enableAmbientLoops: true,
+      ));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Your day is a blank trail'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('EmptyHistoryIllustration animates smoothly when ambient loops are enabled', (tester) async {
+      await tester.pumpWidget(_wrapMotion(
+        EmptyHistoryIllustration(onLogToday: () {}),
+        enableAmbientLoops: true,
+      ));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('No step history yet'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('StaggeredEntrance sequences higher stagger indices cleanly', (tester) async {
+      await tester.pumpWidget(_wrapMotion(
+        const Column(
+          children: [
+            StaggeredEntrance(index: 3, child: Text('Third Item')),
+            StaggeredEntrance(index: 7, child: Text('Seventh Item')),
+          ],
+        ),
+      ));
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pumpAndSettle();
+      expect(find.text('Third Item'), findsOneWidget);
+      expect(find.text('Seventh Item'), findsOneWidget);
+    });
   });
 }
