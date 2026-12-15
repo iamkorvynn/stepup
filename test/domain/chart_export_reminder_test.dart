@@ -309,6 +309,58 @@ void main() {
       expect(csv, contains('2026-12-14,8500,0,8500'));
       expect(csv, contains('"Walk, ""park""\nLoop"'));
     });
+
+    test('omits empty notes in JSON and includes computed distanceMeters and caloriesKcal', () {
+      const settings = UserSettings(
+        strideLengthMeters: 0.80,
+        weightKg: 75.0,
+      );
+      final jsonStr = ExportFormatter.toJson(
+        records: const [
+          DailyStepRecord(
+            dateKey: '2026-12-15',
+            sensorSteps: 5000,
+            manualSteps: 500,
+            goalSteps: 10000,
+            note: '',
+            updatedAtMillis: 100,
+          ),
+        ],
+        settings: settings,
+        exportedAt: DateTime.utc(2026, 12, 15, 9, 30),
+      );
+      final decoded = jsonDecode(jsonStr) as Map<String, dynamic>;
+      expect(decoded['schemaVersion'], 1);
+      final rec = (decoded['records'] as List<dynamic>).single
+          as Map<String, dynamic>;
+      expect(rec.containsKey('note'), isFalse);
+      expect(rec['distanceMeters'], 4400.0);
+      expect((rec['caloriesKcal'] as num).toDouble(), greaterThan(0));
+    });
+
+    test('escapes carriage returns in CSV notes and leaves plain notes unquoted', () {
+      final csv = ExportFormatter.toCsv(
+        records: const [
+          DailyStepRecord(
+            dateKey: '2026-12-13',
+            sensorSteps: 3000,
+            goalSteps: 10000,
+            note: 'Plain walk',
+            updatedAtMillis: 1,
+          ),
+          DailyStepRecord(
+            dateKey: '2026-12-14',
+            sensorSteps: 4000,
+            goalSteps: 10000,
+            note: 'Line1\rLine2',
+            updatedAtMillis: 2,
+          ),
+        ],
+        settings: const UserSettings(),
+      );
+      expect(csv, contains('Plain walk\n'));
+      expect(csv, contains('"Line1\rLine2"'));
+    });
   });
 
   group('StepMilestone & WeeklyTrendCalculator', () {
