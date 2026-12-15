@@ -388,5 +388,102 @@ void main() {
       final shifted = controller.computeWeeklyTrend(windowOffset: 1);
       expect(shifted.currentWindowTotal, 5000);
     });
+
+    test('triggers goalReachedEvents when sensor reading pushes today across daily goal', () async {
+      permissions.activityStatus = AppPermissionStatus.granted;
+      await controller.initialize();
+      await controller.addManualSteps(8500);
+      expect(controller.goalReachedEvents, 0);
+
+      pedometer.stepController.add(1000);
+      await Future<void>.delayed(Duration.zero);
+      await controller.pendingSensorWork;
+      pedometer.stepController.add(2600);
+      await Future<void>.delayed(Duration.zero);
+      await controller.pendingSensorWork;
+
+      expect(controller.todaySteps, 10100);
+      expect(controller.todayRecord.goalMet, isTrue);
+      expect(controller.goalReachedEvents, 1);
+      expect(notifications.lastTodayGoalMet, isTrue);
+    });
+
+    test('updates todayDistanceInUnit and todayCalories dynamically on settings change', () async {
+      await controller.initialize();
+      await controller.addManualSteps(10000);
+
+      final metricDist = controller.todayDistanceInUnit;
+      final baseCals = controller.todayCalories;
+
+      await controller.updateSettings(
+        controller.settings.copyWith(
+          unitSystem: UnitSystem.imperial,
+          weightKg: 95.0,
+          strideLengthMeters: 0.90,
+        ),
+      );
+
+      expect(controller.todayDistanceInUnit, isNot(closeTo(metricDist, 0.01)));
+      expect(controller.todayCalories, greaterThan(baseCals));
+    });
+
+    test('clearManualSteps preserves sensorSteps and re-syncs reminders if goal drops below met', () async {
+      permissions.activityStatus = AppPermissionStatus.granted;
+      await controller.initialize();
+
+      pedometer.stepController.add(1000);
+      await Future<void>.delayed(Duration.zero);
+      await controller.pendingSensorWork;
+      pedometer.stepController.add(4000);
+      await Future<void>.delayed(Duration.zero);
+      await controller.pendingSensorWork;
+
+      await controller.addManualSteps(7500);
+      expect(controller.todayRecord.goalMet, isTrue);
+
+      await controller.clearManualSteps(controller.todayKey);
+      expect(controller.todaySteps, 3000);
+      expect(controller.todayRecord.goalMet, isFalse);
+      expect(notifications.lastTodayGoalMet, isFalse);
+    });
+
+    test('sensor reading after dispose is ignored safely without throwing', () async {
+      permissions.activityStatus = AppPermissionStatus.granted;
+      await controller.initialize();
+      pedometer.stepController.add(1000);
+      await Future<void>.delayed(Duration.zero);
+      await controller.pendingSensorWork;
+
+      controller.dispose();
+      pedometer.stepController.add(2000);
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.todaySteps, 0);
+
+      // Replace controller so tearDown disposes a fresh un-disposed instance.
+      controller = StepController(
+        stepRepository: stepRepo,
+        settingsRepository: settingsRepo,
+        pedometerClient: pedometer,
+        permissionService: permissions,
+        notificationScheduler: notifications,
+        clock: () => fakeNow,
+      );
+    });
+
+    test('computeStats filters records strictly to selected chart window', () async {
+      await controller.initialize();
+      await controller.setDayTotalSteps('2026-12-01', 15000);
+      await controller.setDayTotalSteps('2026-12-14', 6000);
+      await controller.setDayTotalSteps('2026-12-15', 8000);
+
+      final weekStats = controller.computeStats(range: ChartRange.week);
+      expect(weekStats.totalSteps, 14000);
+      expect(weekStats.activeDaysCount, 2);
+
+      final monthStats = controller.computeStats(range: ChartRange.month);
+      expect(monthStats.totalSteps, 29000);
+      expect(monthStats.activeDaysCount, 3);
+      expect(monthStats.bestDayKey, '2026-12-01');
+    });
   });
 }
