@@ -5,6 +5,7 @@ import 'package:stepup/theme/app_theme.dart';
 import 'package:stepup/theme/motion_config.dart';
 import 'package:stepup/widgets/edit_day_sheet.dart';
 import 'package:stepup/widgets/manual_entry_sheet.dart';
+import 'package:stepup/widgets/number_setting_dialog.dart';
 
 Future<ManualEntryResult?> _openManualSheet(
   WidgetTester tester, {
@@ -259,6 +260,134 @@ void main() {
       expect(result?.clearManual, isFalse);
       expect(result?.targetTotalSteps, 8200);
       expect(result?.note, '');
+    });
+  });
+
+  group('NumberSettingDialog bounds & stride estimation', () {
+    Future<void> openNumberDialog(
+      WidgetTester tester, {
+      required String title,
+      required String label,
+      required double initialValue,
+      required double min,
+      required double max,
+      required bool allowDecimal,
+      required String unitSuffix,
+      bool showHeightEstimator = false,
+      required void Function(double?) onResult,
+    }) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(useGoogleFonts: false),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () async {
+                    final val = await showDialog<double>(
+                      context: context,
+                      builder: (_) => NumberSettingDialog(
+                        title: title,
+                        label: label,
+                        initialValue: initialValue,
+                        min: min,
+                        max: max,
+                        allowDecimal: allowDecimal,
+                        unitSuffix: unitSuffix,
+                        showHeightEstimator: showHeightEstimator,
+                      ),
+                    );
+                    onResult(val);
+                  },
+                  child: const Text('Open Dialog'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open Dialog'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('validates empty, below-min, and above-max integer bounds', (tester) async {
+      double? result;
+      await openNumberDialog(
+        tester,
+        title: 'Daily step goal',
+        label: 'Goal',
+        initialValue: 10000,
+        min: 1000,
+        max: 50000,
+        allowDecimal: false,
+        unitSuffix: 'steps',
+        onResult: (r) => result = r,
+      );
+
+      await tester.enterText(find.widgetWithText(TextFormField, 'Goal'), '');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a value'), findsOneWidget);
+
+      await tester.enterText(find.widgetWithText(TextFormField, 'Goal'), '500');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter between 1000 and 50000'), findsOneWidget);
+
+      await tester.enterText(find.widgetWithText(TextFormField, 'Goal'), '60000');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter between 1000 and 50000'), findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(result, isNull);
+    });
+
+    testWidgets('estimates stride in inches when unitSuffix is in and saves valid decimal', (tester) async {
+      double? result;
+      await openNumberDialog(
+        tester,
+        title: 'Stride length',
+        label: 'Stride',
+        initialValue: 30.0,
+        min: 15.0,
+        max: 55.0,
+        allowDecimal: true,
+        unitSuffix: 'in',
+        showHeightEstimator: true,
+        onResult: (r) => result = r,
+      );
+
+      await tester.enterText(find.widgetWithText(TextField, 'e.g. 175'), '180');
+      await tester.tap(find.text('Estimate'));
+      await tester.pumpAndSettle();
+
+      // 180 * 0.415 / 2.54 = 29.4 in
+      expect(find.text('29.4'), findsOneWidget);
+
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(result, closeTo(29.4, 0.05));
+    });
+
+    testWidgets('ignores empty or non-positive height in stride estimator', (tester) async {
+      await openNumberDialog(
+        tester,
+        title: 'Stride length',
+        label: 'Stride',
+        initialValue: 76.2,
+        min: 35.0,
+        max: 140.0,
+        allowDecimal: true,
+        unitSuffix: 'cm',
+        showHeightEstimator: true,
+        onResult: (_) {},
+      );
+
+      await tester.tap(find.text('Estimate'));
+      await tester.pumpAndSettle();
+      expect(find.text('76.2'), findsOneWidget);
     });
   });
 }
