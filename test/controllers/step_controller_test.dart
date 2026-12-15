@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:stepup/controllers/step_controller.dart';
+import 'package:stepup/controllers/step_controller_scope.dart';
 import 'package:stepup/data/settings_repository.dart';
 import 'package:stepup/data/sqlite_step_repository.dart';
 import 'package:stepup/data/step_database.dart';
@@ -311,6 +312,99 @@ void main() {
       expect(controller.todaySteps, 0);
       expect(controller.goalReachedEvents, 0);
       expect(controller.settings, const UserSettings());
+    });
+
+    test('refresh reloads permission status and re-subscribes when permission granted externally', () async {
+      await controller.initialize();
+      expect(controller.sensorState, SensorStreamState.permissionRequired);
+
+      permissions.activityStatus = AppPermissionStatus.granted;
+      await controller.refresh();
+      expect(controller.sensorState, SensorStreamState.listening);
+    });
+
+    test('requestNotificationPermission updates permission and re-syncs reminders', () async {
+      await controller.initialize();
+      final beforeSyncs = notifications.syncCount;
+      final status = await controller.requestNotificationPermission();
+      expect(status, AppPermissionStatus.granted);
+      expect(controller.notificationPermission, AppPermissionStatus.granted);
+      expect(notifications.syncCount, greaterThan(beforeSyncs));
+    });
+
+    test('addManualSteps ignores zero delta and setDayTotalSteps preserves sensor steps', () async {
+      permissions.activityStatus = AppPermissionStatus.granted;
+      await controller.initialize();
+
+      pedometer.stepController.add(1000);
+      await Future<void>.delayed(Duration.zero);
+      await controller.pendingSensorWork;
+      pedometer.stepController.add(2500);
+      await Future<void>.delayed(Duration.zero);
+      await controller.pendingSensorWork;
+
+      final notifyBefore = notifications.syncCount;
+      await controller.addManualSteps(0);
+      expect(controller.todaySteps, 1500);
+      expect(notifications.syncCount, notifyBefore);
+
+      await controller.setDayTotalSteps(controller.todayKey, 10200, note: 'Adjusted');
+      expect(controller.todayRecord.sensorSteps, 1500);
+      expect(controller.todayRecord.manualSteps, 8700);
+      expect(controller.goalReachedEvents, 1);
+
+      await controller.setDayTotalSteps(controller.todayKey, 4000);
+      expect(controller.todayRecord.sensorSteps, 1500);
+      expect(controller.todayRecord.manualSteps, 2500);
+      expect(controller.todayRecord.goalMet, isFalse);
+    });
+
+    test('clearAllData with resetSettings false keeps user settings intact', () async {
+      await controller.initialize();
+      await controller.updateSettings(
+        controller.settings.copyWith(dailyStepGoal: 7500),
+      );
+      await controller.addManualSteps(3000);
+
+      await controller.clearAllData(resetSettings: false);
+      expect(controller.records, isEmpty);
+      expect(controller.settings.dailyStepGoal, 7500);
+    });
+
+    test('computeWeeklyTrend and allTimeStats reflect recorded history across windows', () async {
+      await controller.initialize();
+      await controller.setDayTotalSteps('2026-12-06', 5000);
+      await controller.setDayTotalSteps('2026-12-14', 10000);
+      await controller.setDayTotalSteps('2026-12-15', 0);
+
+      expect(controller.activeHistoryRecords.length, 2);
+      expect(controller.allTimeStats.totalSteps, 15000);
+      expect(controller.allTimeStats.activeDays, 2);
+
+      final trend = controller.computeWeeklyTrend();
+      expect(trend.currentWindowTotal, 10000);
+      expect(trend.previousWindowTotal, 5000);
+      expect(trend.hasComparison, isTrue);
+
+      final shifted = controller.computeWeeklyTrend(windowOffset: 1);
+      expect(shifted.currentWindowTotal, 5000);
+    });
+
+    testWidgets('StepControllerScope.of locates ancestor StepController cleanly', (tester) async {
+      await controller.initialize();
+      StepController? resolved;
+      await tester.pumpWidget(
+        StepControllerScope(
+          controller: controller,
+          child: Builder(
+            builder: (context) {
+              resolved = StepControllerScope.of(context);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+      expect(resolved, same(controller));
     });
   });
 }
