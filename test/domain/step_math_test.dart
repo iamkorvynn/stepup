@@ -98,5 +98,52 @@ void main() {
       expect(StepMath.estimateStrideMetersFromHeightCm(50), 0.35);
       expect(StepMath.estimateStrideMetersFromHeightCm(400), 1.40);
     });
+
+    test('computes zero distance and zero calories when steps or weight is non-positive', () {
+      expect(
+        StepMath.distanceMeters(steps: 0, strideLengthMeters: 0.762),
+        0,
+      );
+      expect(
+        StepMath.distanceMeters(steps: -100, strideLengthMeters: 0.762),
+        0,
+      );
+      expect(
+        StepMath.distanceMeters(steps: 5000, strideLengthMeters: 0),
+        0,
+      );
+      expect(
+        StepMath.caloriesBurned(
+          steps: 5000,
+          strideLengthMeters: 0.762,
+          weightKg: 0,
+        ),
+        0,
+      );
+      expect(
+        StepMath.caloriesBurned(
+          steps: 0,
+          strideLengthMeters: 0.762,
+          weightKg: 70,
+        ),
+        0,
+      );
+    });
+
+    test('converts distanceInUnit accurately for both metric and imperial systems', () {
+      final km = StepMath.distanceInUnit(
+        steps: 10000,
+        strideLengthMeters: 0.80,
+        unitSystem: UnitSystem.metric,
+      );
+      expect(km, closeTo(8.0, 1e-6));
+
+      final miles = StepMath.distanceInUnit(
+        steps: 10000,
+        strideLengthMeters: 0.80,
+        unitSystem: UnitSystem.imperial,
+      );
+      expect(miles, closeTo(8000.0 / 1609.344, 1e-6));
+    });
   });
 }
