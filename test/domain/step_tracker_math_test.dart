@@ -3,7 +3,7 @@ import 'package:stepup/domain/sensor_checkpoint.dart';
 import 'package:stepup/domain/step_tracker_math.dart';
 
 void main() {
-  group('StepTrackerMath', () {
+  group('StepTrackerMath initial baseline & same-day ticks', () {
     test('anchors baseline on first sensor reading without crediting boot steps', () {
       final outcome = StepTrackerMath.processSensorReading(
         currentCheckpoint: null,
@@ -21,32 +21,41 @@ void main() {
       expect(outcome.detectedRollover, isFalse);
     });
 
-    test('increments daily sensor steps monotonically on same day', () {
-      final first = StepTrackerMath.processSensorReading(
+    test('handles zero first reading cleanly', () {
+      final outcome = StepTrackerMath.processSensorReading(
+        currentCheckpoint: null,
+        rawBootSteps: 0,
+        nowDateKey: '2026-12-15',
+        nowMillis: 1000,
+      );
+      expect(outcome.sensorStepsForDate, 0);
+      expect(outcome.checkpoint.dayBaselineRawSteps, 0);
+    });
+
+    test('increments daily sensor steps monotonically including duplicate readings', () {
+      var state = StepTrackerMath.processSensorReading(
         currentCheckpoint: null,
         rawBootSteps: 1000,
         nowDateKey: '2026-12-15',
         nowMillis: 1000,
-      );
-      final second = StepTrackerMath.processSensorReading(
-        currentCheckpoint: first.checkpoint,
-        rawBootSteps: 1350,
-        nowDateKey: '2026-12-15',
-        nowMillis: 2000,
-      );
-      final third = StepTrackerMath.processSensorReading(
-        currentCheckpoint: second.checkpoint,
-        rawBootSteps: 2200,
-        nowDateKey: '2026-12-15',
-        nowMillis: 3000,
-      );
+      ).checkpoint;
 
-      expect(second.sensorStepsForDate, 350);
-      expect(third.sensorStepsForDate, 1200);
-      expect(third.detectedReboot, isFalse);
+      for (final raw in [1350, 1350, 1800, 2200, 4999]) {
+        final out = StepTrackerMath.processSensorReading(
+          currentCheckpoint: state,
+          rawBootSteps: raw,
+          nowDateKey: '2026-12-15',
+          nowMillis: 2000,
+        );
+        state = out.checkpoint;
+        expect(out.sensorStepsForDate, raw - 1000);
+        expect(out.detectedReboot, isFalse);
+      }
     });
+  });
 
-    test('handles same-day device reboot without losing prior steps', () {
+  group('StepTrackerMath reboots & rollovers', () {
+    test('handles three consecutive same-day reboots without losing or double-counting', () {
       var state = StepTrackerMath.processSensorReading(
         currentCheckpoint: null,
         rawBootSteps: 5000,
@@ -54,7 +63,6 @@ void main() {
         nowMillis: 1000,
       ).checkpoint;
 
-      // Walk 1,400 steps before reboot.
       state = StepTrackerMath.processSensorReading(
         currentCheckpoint: state,
         rawBootSteps: 6400,
@@ -63,40 +71,51 @@ void main() {
       ).checkpoint;
       expect(state.currentDaySensorSteps, 1400);
 
-      // Device reboots and reports 42 steps since fresh boot.
-      final postReboot = StepTrackerMath.processSensorReading(
+      // Reboot 1 -> 42 steps
+      var out = StepTrackerMath.processSensorReading(
         currentCheckpoint: state,
         rawBootSteps: 42,
         nowDateKey: '2026-12-15',
         nowMillis: 3000,
       );
-      expect(postReboot.detectedReboot, isTrue);
-      expect(postReboot.sensorStepsForDate, 1442);
-      expect(postReboot.checkpoint.accumulatedBeforeReset, 1400);
-      expect(postReboot.checkpoint.dayBaselineRawSteps, 0);
+      expect(out.detectedReboot, isTrue);
+      expect(out.sensorStepsForDate, 1442);
 
-      // Second reboot later the same day after another 200 steps.
-      final preSecondReboot = StepTrackerMath.processSensorReading(
-        currentCheckpoint: postReboot.checkpoint,
+      // Walk to 242, then Reboot 2 -> 0
+      state = StepTrackerMath.processSensorReading(
+        currentCheckpoint: out.checkpoint,
         rawBootSteps: 242,
         nowDateKey: '2026-12-15',
         nowMillis: 4000,
-      );
-      expect(preSecondReboot.sensorStepsForDate, 1642);
-
-      final afterSecondReboot = StepTrackerMath.processSensorReading(
-        currentCheckpoint: preSecondReboot.checkpoint,
-        rawBootSteps: 10,
+      ).checkpoint;
+      out = StepTrackerMath.processSensorReading(
+        currentCheckpoint: state,
+        rawBootSteps: 0,
         nowDateKey: '2026-12-15',
         nowMillis: 5000,
       );
-      expect(afterSecondReboot.detectedReboot, isTrue);
-      expect(afterSecondReboot.sensorStepsForDate, 1652);
+      expect(out.detectedReboot, isTrue);
+      expect(out.sensorStepsForDate, 1642);
+
+      // Walk to 500, then Reboot 3 -> 15
+      state = StepTrackerMath.processSensorReading(
+        currentCheckpoint: out.checkpoint,
+        rawBootSteps: 500,
+        nowDateKey: '2026-12-15',
+        nowMillis: 6000,
+      ).checkpoint;
+      out = StepTrackerMath.processSensorReading(
+        currentCheckpoint: state,
+        rawBootSteps: 15,
+        nowDateKey: '2026-12-15',
+        nowMillis: 7000,
+      );
+      expect(out.sensorStepsForDate, 2157);
     });
 
-    test('handles midnight day rollover without reboot and preserves previous day', () {
+    test('handles midnight rollover without reboot and multi-day app gaps', () {
       const checkpoint = SensorCheckpoint(
-        activeDateKey: '2026-12-14',
+        activeDateKey: '2026-12-10',
         lastRawBootSteps: 12000,
         dayBaselineRawSteps: 5000,
         accumulatedBeforeReset: 300,
@@ -112,7 +131,7 @@ void main() {
 
       expect(rollover.detectedRollover, isTrue);
       expect(rollover.detectedReboot, isFalse);
-      expect(rollover.finalizedPreviousDateKey, '2026-12-14');
+      expect(rollover.finalizedPreviousDateKey, '2026-12-10');
       expect(rollover.finalizedPreviousSensorSteps, 7300);
       expect(rollover.dateKey, '2026-12-15');
       expect(rollover.sensorStepsForDate, 650);
@@ -123,7 +142,7 @@ void main() {
         activeDateKey: '2026-12-14',
         lastRawBootSteps: 12000,
         dayBaselineRawSteps: 5000,
-        accumulatedBeforeReset: 0,
+        accumulatedBeforeReset: 450,
         updatedAtMillis: 1000,
       );
 
@@ -137,8 +156,9 @@ void main() {
       expect(rollover.detectedRollover, isTrue);
       expect(rollover.detectedReboot, isTrue);
       expect(rollover.finalizedPreviousDateKey, '2026-12-14');
-      expect(rollover.finalizedPreviousSensorSteps, 7000);
+      expect(rollover.finalizedPreviousSensorSteps, 7450);
       expect(rollover.sensorStepsForDate, 310);
+      expect(rollover.checkpoint.accumulatedBeforeReset, 0);
     });
 
     test('guards against negative raw steps and backwards clock shift', () {
@@ -159,6 +179,20 @@ void main() {
       expect(backwards.dateKey, '2026-12-14');
       expect(backwards.sensorStepsForDate, 0);
       expect(backwards.checkpoint.lastRawBootSteps, 0);
+    });
+
+    test('SensorCheckpoint toMap and fromMap round-trip accurately', () {
+      const cp = SensorCheckpoint(
+        activeDateKey: '2026-12-15',
+        lastRawBootSteps: 9200,
+        dayBaselineRawSteps: 4200,
+        accumulatedBeforeReset: 500,
+        updatedAtMillis: 9999,
+      );
+      final restored = SensorCheckpoint.fromMap(cp.toMap());
+      expect(restored, cp);
+      expect(restored.hashCode, cp.hashCode);
+      expect(restored.currentDaySensorSteps, 5500);
     });
   });
 }
