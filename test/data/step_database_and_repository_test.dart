@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:stepup/data/settings_repository.dart';
@@ -361,6 +364,118 @@ void main() {
       final sanitized = await repo.loadSettings();
       expect(sanitized.dailyStepGoal, UserSettings.minDailyStepGoal);
       expect(sanitized.weightKg, UserSettings.maxWeightKg);
+    });
+
+    test('persists themeMode and eveningNudge fields across repository instances', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final writer = SharedPreferencesSettingsRepository(prefs);
+      const custom = UserSettings(
+        themeMode: ThemeMode.dark,
+        eveningNudgeEnabled: true,
+        eveningNudgeHour: 21,
+        eveningNudgeMinute: 45,
+      );
+      await writer.saveSettings(custom);
+
+      final reader = SharedPreferencesSettingsRepository(prefs);
+      final loaded = await reader.loadSettings();
+      expect(loaded.themeMode, ThemeMode.dark);
+      expect(loaded.eveningNudgeEnabled, isTrue);
+      expect(loaded.eveningNudgeHour, 21);
+      expect(loaded.eveningNudgeMinute, 45);
+    });
+  });
+
+  group('StepDatabase persistence & reopening', () {
+    test('persists daily records and checkpoints across database close and reopen', () async {
+      final path =
+          '${Directory.systemTemp.path}/stepup_reopen_${DateTime.now().microsecondsSinceEpoch}.db';
+      addTearDown(() async {
+        final f = File(path);
+        if (await f.exists()) {
+          await f.delete();
+        }
+      });
+
+      final db1 = await StepDatabase.open(
+        factory: databaseFactoryFfi,
+        pathOverride: path,
+      );
+      final repo1 = SqliteStepRepository(db1);
+      await repo1.addManualSteps(
+        dateKey: '2026-12-15',
+        deltaSteps: 3200,
+        defaultGoalSteps: 10000,
+        updatedAtMillis: 100,
+        note: 'Persisted walk',
+      );
+      await repo1.saveSensorCheckpoint(
+        const SensorCheckpoint(
+          activeDateKey: '2026-12-15',
+          lastRawBootSteps: 2200,
+          dayBaselineRawSteps: 1200,
+          updatedAtMillis: 200,
+        ),
+      );
+      await repo1.close();
+
+      final db2 = await StepDatabase.open(
+        factory: databaseFactoryFfi,
+        pathOverride: path,
+      );
+      final repo2 = SqliteStepRepository(db2);
+      final loaded = await repo2.getRecord('2026-12-15');
+      expect(loaded?.totalSteps, 3200);
+      expect(loaded?.note, 'Persisted walk');
+      final cp = await repo2.getSensorCheckpoint();
+      expect(cp?.currentDaySensorSteps, 1000);
+      await repo2.close();
+    });
+
+    test('createV2Schema and migrateSchema are idempotent when run repeatedly', () async {
+      final db = await StepDatabase.open(
+        factory: databaseFactoryFfi,
+        pathOverride: inMemoryDatabasePath,
+      );
+      await StepDatabase.createV2Schema(db, 2);
+      await StepDatabase.migrateSchema(db, 1, 2);
+      final repo = SqliteStepRepository(db);
+      expect(await repo.getAllRecords(), isEmpty);
+      await repo.close();
+    });
+
+    test('getRecordsInRange returns chronological ascending order across days', () async {
+      final db = await StepDatabase.open(
+        factory: databaseFactoryFfi,
+        pathOverride: inMemoryDatabasePath,
+      );
+      final repo = SqliteStepRepository(db);
+      await repo.addManualSteps(
+        dateKey: '2026-12-15',
+        deltaSteps: 1500,
+        defaultGoalSteps: 10000,
+        updatedAtMillis: 3,
+      );
+      await repo.addManualSteps(
+        dateKey: '2026-12-13',
+        deltaSteps: 1300,
+        defaultGoalSteps: 10000,
+        updatedAtMillis: 1,
+      );
+      await repo.addManualSteps(
+        dateKey: '2026-12-14',
+        deltaSteps: 1400,
+        defaultGoalSteps: 10000,
+        updatedAtMillis: 2,
+      );
+      final ranged = await repo.getRecordsInRange('2026-12-13', '2026-12-15');
+      expect(ranged.map((r) => r.dateKey).toList(), [
+        '2026-12-13',
+        '2026-12-14',
+        '2026-12-15',
+      ]);
+      await repo.close();
     });
   });
 }
