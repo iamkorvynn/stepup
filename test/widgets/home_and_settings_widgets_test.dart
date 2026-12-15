@@ -1,9 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:stepup/controllers/step_controller.dart';
+import 'package:stepup/services/permission_service.dart';
 import 'package:stepup/theme/app_theme.dart';
 import 'package:stepup/theme/motion_config.dart';
 import 'package:stepup/widgets/goal_celebration_banner.dart';
 import 'package:stepup/widgets/goal_progress_ring.dart';
+import 'package:stepup/widgets/permission_banner.dart';
 import 'package:stepup/widgets/streak_badge.dart';
 
 Widget _wrapHomeWidget(
@@ -142,6 +145,63 @@ void main() {
       ));
       await tester.pumpAndSettle();
       expect(find.text('5 d streak'), findsOneWidget);
+    });
+  });
+
+  group('PermissionBanner all sensor & permission states', () {
+    testWidgets('shows explain-then-request card for unknown status', (tester) async {
+      var requested = 0;
+      await tester.pumpWidget(_wrapHomeWidget(
+        PermissionBanner(
+          permissionStatus: AppPermissionStatus.unknown,
+          sensorState: SensorStreamState.permissionRequired,
+          onRequestPermission: () => requested++,
+          onOpenSettings: () {},
+          onAddManual: () {},
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('Enable automatic step counting'), findsOneWidget);
+      await tester.tap(find.text('Allow Step Sensor'));
+      expect(requested, 1);
+    });
+
+    testWidgets('shows permanentlyDenied Open Settings and Log Steps Manually actions', (tester) async {
+      var opened = 0;
+      var manual = 0;
+      await tester.pumpWidget(_wrapHomeWidget(
+        PermissionBanner(
+          permissionStatus: AppPermissionStatus.permanentlyDenied,
+          sensorState: SensorStreamState.permissionRequired,
+          onRequestPermission: () {},
+          onOpenSettings: () => opened++,
+          onAddManual: () => manual++,
+        ),
+        dark: true,
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('Activity permission disabled'), findsOneWidget);
+      await tester.tap(find.text('Open Settings'));
+      await tester.tap(find.text('Log Steps Manually'));
+      expect(opened, 1);
+      expect(manual, 1);
+    });
+
+    testWidgets('shows manual tracking fallback for error and unavailable sensor states', (tester) async {
+      var manual = 0;
+      await tester.pumpWidget(_wrapHomeWidget(
+        PermissionBanner(
+          permissionStatus: AppPermissionStatus.granted,
+          sensorState: SensorStreamState.error,
+          onRequestPermission: () {},
+          onOpenSettings: () {},
+          onAddManual: () => manual++,
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('Manual step tracking active'), findsOneWidget);
+      await tester.tap(find.text('Log Steps Manually'));
+      expect(manual, 1);
     });
   });
 }
