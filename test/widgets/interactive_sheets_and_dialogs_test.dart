@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:stepup/domain/daily_step_record.dart';
 import 'package:stepup/theme/app_theme.dart';
 import 'package:stepup/theme/motion_config.dart';
+import 'package:stepup/widgets/edit_day_sheet.dart';
 import 'package:stepup/widgets/manual_entry_sheet.dart';
 
 Future<ManualEntryResult?> _openManualSheet(
@@ -140,6 +142,123 @@ void main() {
       await tester.pumpAndSettle();
       expect(result?.steps, 2500);
       expect(result?.note, isNull);
+    });
+  });
+
+  group('EditDaySheet breakdown, validation & actions', () {
+    Future<void> openEditSheet(
+      WidgetTester tester,
+      DailyStepRecord record,
+      void Function(EditDayResult?) onResult,
+    ) async {
+      await tester.pumpWidget(
+        MotionConfig(
+          enableAmbientLoops: false,
+          child: MaterialApp(
+            theme: AppTheme.light(useGoogleFonts: false),
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      final r = await showModalBottomSheet<EditDayResult>(
+                        context: context,
+                        isScrollControlled: true,
+                        builder: (_) => EditDaySheet(record: record),
+                      );
+                      onResult(r);
+                    },
+                    child: const Text('Edit'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('hides Clear Manual button when manualSteps is zero', (tester) async {
+      const rec = DailyStepRecord(
+        dateKey: '2026-12-14',
+        sensorSteps: 4500,
+        manualSteps: 0,
+        goalSteps: 10000,
+        updatedAtMillis: 1,
+      );
+      await openEditSheet(tester, rec, (_) {});
+      expect(find.text('Clear Manual'), findsNothing);
+      expect(find.text('+0'), findsOneWidget);
+    });
+
+    testWidgets('displays negative manual adjustment without plus prefix', (tester) async {
+      const rec = DailyStepRecord(
+        dateKey: '2026-12-14',
+        sensorSteps: 6000,
+        manualSteps: -1500,
+        goalSteps: 10000,
+        updatedAtMillis: 1,
+      );
+      await openEditSheet(tester, rec, (_) {});
+      expect(find.text('-1,500'), findsOneWidget);
+      expect(find.text('4500'), findsOneWidget);
+      expect(find.text('Clear Manual'), findsOneWidget);
+    });
+
+    testWidgets('validates empty and over-limit total steps', (tester) async {
+      const rec = DailyStepRecord(
+        dateKey: '2026-12-14',
+        sensorSteps: 4000,
+        goalSteps: 10000,
+        updatedAtMillis: 1,
+      );
+      await openEditSheet(tester, rec, (_) {});
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Total steps for this day'),
+        '',
+      );
+      await tester.tap(find.text('Save Changes'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a step count'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Total steps for this day'),
+        '250001',
+      );
+      await tester.tap(find.text('Save Changes'));
+      await tester.pumpAndSettle();
+      expect(find.text('Maximum 250,000 steps'), findsOneWidget);
+    });
+
+    testWidgets('saves updated total and clears note when emptied', (tester) async {
+      EditDayResult? result;
+      const rec = DailyStepRecord(
+        dateKey: '2026-12-14',
+        sensorSteps: 5000,
+        manualSteps: 500,
+        goalSteps: 10000,
+        note: 'Old note',
+        updatedAtMillis: 1,
+      );
+      await openEditSheet(tester, rec, (r) => result = r);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Total steps for this day'),
+        '8200',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Note (optional)'),
+        '   ',
+      );
+      await tester.tap(find.text('Save Changes'));
+      await tester.pumpAndSettle();
+
+      expect(result?.clearManual, isFalse);
+      expect(result?.targetTotalSteps, 8200);
+      expect(result?.note, '');
     });
   });
 }
