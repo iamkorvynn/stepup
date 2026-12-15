@@ -1,53 +1,54 @@
-import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'package:material_ui/material_ui.dart';
 
-/// Unified Phosphor icon vocabulary used across StepUp.
+/// Unified Material Rounded icon vocabulary used across StepUp.
 ///
-/// Keeping every icon in one place guarantees a single icon family across
-/// navigation, metrics, charts, empty states, and settings.
+/// `phosphor_flutter` 2.1.0 extends `IconData`, which fails to compile on
+/// Dart 3.14 (`IconData` is `final` and marked `@RecordUse`), so StepUp uses
+/// Material Rounded icons consistently across every screen and component.
 class AppIcons {
   const AppIcons._();
 
   // Navigation
-  static const PhosphorIconData today = PhosphorIconsRegular.footprints;
-  static const PhosphorIconData todayActive = PhosphorIconsFill.footprints;
-  static const PhosphorIconData history = PhosphorIconsRegular.chartBar;
-  static const PhosphorIconData historyActive = PhosphorIconsFill.chartBar;
-  static const PhosphorIconData settings = PhosphorIconsRegular.gear;
-  static const PhosphorIconData settingsActive = PhosphorIconsFill.gear;
+  static const IconData today = Icons.directions_walk_rounded;
+  static const IconData todayActive = Icons.directions_walk_rounded;
+  static const IconData history = Icons.bar_chart_rounded;
+  static const IconData historyActive = Icons.bar_chart_rounded;
+  static const IconData settings = Icons.settings_rounded;
+  static const IconData settingsActive = Icons.settings_rounded;
 
   // Metrics & progress
-  static const PhosphorIconData steps = PhosphorIconsBold.sneakerMove;
-  static const PhosphorIconData distance = PhosphorIconsRegular.path;
-  static const PhosphorIconData calories = PhosphorIconsRegular.fire;
-  static const PhosphorIconData target = PhosphorIconsRegular.target;
-  static const PhosphorIconData trophy = PhosphorIconsFill.trophy;
-  static const PhosphorIconData streak = PhosphorIconsFill.flame;
-  static const PhosphorIconData streakOutline = PhosphorIconsRegular.flame;
-  static const PhosphorIconData checkCircle = PhosphorIconsFill.checkCircle;
-  static const PhosphorIconData walking = PhosphorIconsRegular.personSimpleWalk;
+  static const IconData steps = Icons.directions_run_rounded;
+  static const IconData distance = Icons.route_rounded;
+  static const IconData calories = Icons.local_fire_department_rounded;
+  static const IconData target = Icons.track_changes_rounded;
+  static const IconData trophy = Icons.emoji_events_rounded;
+  static const IconData streak = Icons.local_fire_department_rounded;
+  static const IconData streakOutline = Icons.whatshot_rounded;
+  static const IconData checkCircle = Icons.check_circle_rounded;
+  static const IconData walking = Icons.directions_walk_rounded;
 
   // Actions & inputs
-  static const PhosphorIconData add = PhosphorIconsBold.plus;
-  static const PhosphorIconData edit = PhosphorIconsRegular.pencilSimple;
-  static const PhosphorIconData refresh = PhosphorIconsRegular.arrowClockwise;
-  static const PhosphorIconData chevronLeft = PhosphorIconsBold.caretLeft;
-  static const PhosphorIconData chevronRight = PhosphorIconsBold.caretRight;
-  static const PhosphorIconData close = PhosphorIconsBold.x;
-  static const PhosphorIconData note = PhosphorIconsRegular.notePencil;
+  static const IconData add = Icons.add_rounded;
+  static const IconData edit = Icons.edit_rounded;
+  static const IconData refresh = Icons.refresh_rounded;
+  static const IconData chevronLeft = Icons.chevron_left_rounded;
+  static const IconData chevronRight = Icons.chevron_right_rounded;
+  static const IconData close = Icons.close_rounded;
+  static const IconData note = Icons.sticky_note_2_rounded;
 
   // Settings & system
-  static const PhosphorIconData ruler = PhosphorIconsRegular.ruler;
-  static const PhosphorIconData weight = PhosphorIconsRegular.scales;
-  static const PhosphorIconData sliders = PhosphorIconsRegular.slidersHorizontal;
-  static const PhosphorIconData bell = PhosphorIconsRegular.bell;
-  static const PhosphorIconData bellActive = PhosphorIconsFill.bellRinging;
-  static const PhosphorIconData clock = PhosphorIconsRegular.clock;
-  static const PhosphorIconData sun = PhosphorIconsRegular.sun;
-  static const PhosphorIconData moon = PhosphorIconsRegular.moon;
-  static const PhosphorIconData moonStars = PhosphorIconsRegular.moonStars;
-  static const PhosphorIconData shieldCheck = PhosphorIconsRegular.shieldCheck;
-  static const PhosphorIconData warning = PhosphorIconsRegular.warningCircle;
-  static const PhosphorIconData exportData = PhosphorIconsRegular.downloadSimple;
-  static const PhosphorIconData trash = PhosphorIconsRegular.trash;
-  static const PhosphorIconData calendar = PhosphorIconsRegular.calendarDots;
+  static const IconData ruler = Icons.straighten_rounded;
+  static const IconData weight = Icons.monitor_weight_rounded;
+  static const IconData sliders = Icons.tune_rounded;
+  static const IconData bell = Icons.notifications_none_rounded;
+  static const IconData bellActive = Icons.notifications_active_rounded;
+  static const IconData clock = Icons.schedule_rounded;
+  static const IconData sun = Icons.light_mode_rounded;
+  static const IconData moon = Icons.dark_mode_rounded;
+  static const IconData moonStars = Icons.bedtime_rounded;
+  static const IconData shieldCheck = Icons.verified_user_rounded;
+  static const IconData warning = Icons.warning_amber_rounded;
+  static const IconData exportData = Icons.download_rounded;
+  static const IconData trash = Icons.delete_outline_rounded;
+  static const IconData calendar = Icons.calendar_today_rounded;
 }
