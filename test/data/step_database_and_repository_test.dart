@@ -205,6 +205,63 @@ void main() {
       expect(checkpoint?.currentDaySensorSteps, 6400);
       await v1Repo.close();
     });
+
+    test('clearManualSteps returns null when dateKey has no record', () async {
+      final result = await repo.clearManualSteps(
+        dateKey: '2026-12-01',
+        updatedAtMillis: 100,
+      );
+      expect(result, isNull);
+    });
+
+    test('addManualSteps accumulates consecutive additions and trims notes', () async {
+      await repo.addManualSteps(
+        dateKey: '2026-12-15',
+        deltaSteps: 1200,
+        defaultGoalSteps: 10000,
+        updatedAtMillis: 100,
+        note: '  Walk 1  ',
+      );
+      final second = await repo.addManualSteps(
+        dateKey: '2026-12-15',
+        deltaSteps: 800,
+        defaultGoalSteps: 10000,
+        updatedAtMillis: 200,
+        note: '   ',
+      );
+      expect(second.manualSteps, 2000);
+      expect(second.totalSteps, 2000);
+      expect(second.note, 'Walk 1');
+    });
+
+    test('setDayTotalSteps clamps negative targets and supports reducing below sensor', () async {
+      await repo.updateSensorSteps(
+        dateKey: '2026-12-15',
+        sensorSteps: 5000,
+        defaultGoalSteps: 10000,
+        updatedAtMillis: 100,
+      );
+      final reduced = await repo.setDayTotalSteps(
+        dateKey: '2026-12-15',
+        targetTotalSteps: 3200,
+        defaultGoalSteps: 10000,
+        updatedAtMillis: 200,
+        note: 'Trimmed pocket shake',
+      );
+      expect(reduced.sensorSteps, 5000);
+      expect(reduced.manualSteps, -1800);
+      expect(reduced.totalSteps, 3200);
+
+      final clamped = await repo.setDayTotalSteps(
+        dateKey: '2026-12-15',
+        targetTotalSteps: -50,
+        defaultGoalSteps: 10000,
+        updatedAtMillis: 300,
+        note: '',
+      );
+      expect(clamped.totalSteps, 0);
+      expect(clamped.note, isNull);
+    });
   });
 
   group('SharedPreferencesSettingsRepository', () {
