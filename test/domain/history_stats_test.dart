@@ -96,5 +96,76 @@ void main() {
       expect(stats.bestDayKey, isNull);
       expect(stats.goalsMetCount, 0);
     });
+
+    test('ties on bestDaySteps select the first encountered or deterministic best day', () {
+      final stats = HistoryStats.fromRecords([
+        _rec('2026-12-13', 10000),
+        _rec('2026-12-14', 10000),
+      ]);
+      expect(stats.bestDaySteps, 10000);
+      expect(stats.bestDayKey, isNotNull);
+      expect(stats.goalsMetCount, 2);
+    });
+
+    test('includes combined sensor and manual steps in totals and averages', () {
+      final stats = HistoryStats.fromRecords([
+        _rec('2026-12-14', 4000, manual: 6000),
+        _rec('2026-12-15', 7000, manual: -1000),
+      ]);
+      expect(stats.totalSteps, 16000);
+      expect(stats.dailyAverage, 8000);
+      expect(stats.bestDaySteps, 10000);
+      expect(stats.goalsMetCount, 1);
+    });
+
+    test('handles averageOverActiveDaysOnly false with zero windowDayCount safely', () {
+      final stats = HistoryStats.fromRecords(
+        [_rec('2026-12-15', 5000)],
+        windowDayCount: 0,
+        averageOverActiveDaysOnly: false,
+      );
+      expect(stats.totalSteps, 5000);
+      expect(stats.dailyAverage, 5000);
+    });
+
+    test('equality and hashCode compare all HistoryStats fields', () {
+      const a = HistoryStats(
+        totalSteps: 10000,
+        dailyAverage: 5000,
+        bestDaySteps: 6000,
+        bestDayKey: '2026-12-15',
+        goalsMetCount: 1,
+        activeDaysCount: 2,
+      );
+      const b = HistoryStats(
+        totalSteps: 10000,
+        dailyAverage: 5000,
+        bestDaySteps: 6000,
+        bestDayKey: '2026-12-15',
+        goalsMetCount: 1,
+        activeDaysCount: 2,
+      );
+      const c = HistoryStats(
+        totalSteps: 12000,
+        dailyAverage: 6000,
+        bestDaySteps: 6000,
+        bestDayKey: '2026-12-15',
+        goalsMetCount: 1,
+        activeDaysCount: 2,
+      );
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+      expect(a, isNot(c));
+    });
+
+    test('ignores records whose negative manual offsets clamp total to zero', () {
+      final stats = HistoryStats.fromRecords([
+        _rec('2026-12-14', 1000, manual: -1500),
+        _rec('2026-12-15', 4000),
+      ]);
+      expect(stats.activeDaysCount, 1);
+      expect(stats.totalSteps, 4000);
+      expect(stats.dailyAverage, 4000);
+    });
   });
 }
