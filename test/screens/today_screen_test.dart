@@ -313,5 +313,106 @@ void main() {
 
       expect(harness.controller.todaySteps, 2500);
     });
+
+    testWidgets('shows warning snackbar when requesting activity permission results in permanentlyDenied', (tester) async {
+      _usePhoneViewport(tester);
+      final harness = await StepUpTestHarness.create(
+        initialActivityPermission: AppPermissionStatus.denied,
+      );
+      harness.permissions.activityRequestResult =
+          AppPermissionStatus.permanentlyDenied;
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Allow Step Sensor'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Permission blocked — open system settings to allow'),
+        findsOneWidget,
+      );
+      expect(find.text('Activity permission disabled'), findsOneWidget);
+    });
+
+    testWidgets('displays negative manual offset cleanly in Step Source Breakdown', (tester) async {
+      _usePhoneViewport(tester);
+      final harness = await StepUpTestHarness.create(
+        initialActivityPermission: AppPermissionStatus.granted,
+        initialRecords: const [
+          DailyStepRecord(
+            dateKey: '2026-12-15',
+            sensorSteps: 6000,
+            manualSteps: -1500,
+            goalSteps: 10000,
+            updatedAtMillis: 100,
+          ),
+        ],
+      );
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Step Source Breakdown'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('6,000'), findsOneWidget);
+      expect(find.text('-1,500'), findsOneWidget);
+      expect(find.text('4,500'), findsWidgets);
+    });
+
+    testWidgets('updates live distance and calories cards as pedometer steps stream in', (tester) async {
+      _usePhoneViewport(tester);
+      final harness = await StepUpTestHarness.create(
+        initialActivityPermission: AppPermissionStatus.granted,
+      );
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
+
+      harness.pedometer.stepController.add(2000);
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.pumpAndSettle();
+      harness.pedometer.stepController.add(7000);
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Distance'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('3.81 km'), findsOneWidget);
+      expect(find.text('152 kcal'), findsOneWidget);
+      expect(find.text('50 min active'), findsOneWidget);
+    });
+
+    testWidgets('opens ManualEntrySheet from sensor error banner and saves steps', (tester) async {
+      _usePhoneViewport(tester);
+      final harness = await StepUpTestHarness.create(
+        initialActivityPermission: AppPermissionStatus.granted,
+      );
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
+
+      harness.pedometer.stepController.addError(StateError('sensor unavailable'));
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Log Steps Manually'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('+1,000').last);
+      await tester.tap(find.text('Save Added Steps'));
+      await tester.pumpAndSettle();
+
+      expect(harness.controller.todaySteps, 1000);
+    });
   });
 }
