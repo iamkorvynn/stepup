@@ -210,5 +210,104 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('GOAL MET'), findsOneWidget);
     });
+
+    testWidgets('shows Open App Settings CTA when activity permission is permanentlyDenied', (tester) async {
+      _usePhoneViewport(tester);
+      final harness = await StepUpTestHarness.create(
+        initialActivityPermission: AppPermissionStatus.permanentlyDenied,
+      );
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp(initialTabIndex: 2));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Open App Settings'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text('Open App Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open App Settings'));
+      await tester.pumpAndSettle();
+
+      expect(harness.permissions.openedSettings, isTrue);
+    });
+
+    testWidgets('shows Request Permission CTA when denied and switches to Refresh Status on allow', (tester) async {
+      _usePhoneViewport(tester);
+      final harness = await StepUpTestHarness.create(
+        initialActivityPermission: AppPermissionStatus.denied,
+      );
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp(initialTabIndex: 2));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Request Permission'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text('Request Permission'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Request Permission'));
+      await tester.pumpAndSettle();
+
+      expect(harness.controller.activityPermission, AppPermissionStatus.granted);
+      expect(find.text('Request Permission'), findsNothing);
+    });
+
+    testWidgets('picks daily reminder time via TimePickerDialog and persists selection', (tester) async {
+      _usePhoneViewport(tester);
+      final harness = await StepUpTestHarness.create();
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp(initialTabIndex: 2));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Daily walk reminder'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Daily walk reminder'));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('9:00 AM'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('9:00 AM'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TimePickerDialog), findsOneWidget);
+
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(harness.controller.settings.reminderEnabled, isTrue);
+    });
+
+    testWidgets('renders SettingsScreen cleanly on 320px narrow screen in dark mode', (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final harness = await StepUpTestHarness.create();
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp(initialTabIndex: 2, disableAnimations: true));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Dark'),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text('Dark'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dark'));
+      await tester.pumpAndSettle();
+      expect(harness.controller.settings.themeMode, ThemeMode.dark);
+      expect(tester.takeException(), isNull);
+    });
   });
 }
