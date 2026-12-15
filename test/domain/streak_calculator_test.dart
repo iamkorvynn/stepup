@@ -251,5 +251,20 @@ void main() {
       expect(summary.currentStreak, 1);
       expect(summary.todayGoalMet, isTrue);
     });
+
+    test('preserves multi-year streak across Dec 31 -> Jan 1 when today is in progress', () {
+      final records = <DailyStepRecord>[
+        for (final key in DateKey.range('2026-12-28', '2027-01-03'))
+          _rec(key, 10000),
+        _rec('2027-01-04', 2500),
+      ];
+      final summary = StreakCalculator.calculate(
+        records: records,
+        todayKey: '2027-01-04',
+      );
+      expect(summary.currentStreak, 7);
+      expect(summary.longestStreak, 7);
+      expect(summary.todayGoalMet, isFalse);
+    });
   });
 }

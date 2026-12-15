@@ -463,5 +463,25 @@ void main() {
       expect((list[0] as Map<String, dynamic>)['date'], '2026-12-10');
       expect((list[1] as Map<String, dynamic>)['date'], '2026-12-15');
     });
+
+    test('ChartSeriesBuilder shifts 7-day windowOffset across New Year boundary cleanly', () {
+      final shifted = ChartSeriesBuilder.build(
+        range: ChartRange.week,
+        todayKey: '2027-01-04',
+        defaultGoalSteps: 10000,
+        records: const [
+          DailyStepRecord(
+            dateKey: '2026-12-26',
+            sensorSteps: 11200,
+            goalSteps: 10000,
+            updatedAtMillis: 1,
+          ),
+        ],
+        windowOffset: 1,
+      );
+      expect(shifted.startDateKey, '2026-12-22');
+      expect(shifted.endDateKey, '2026-12-28');
+      expect(shifted.points.firstWhere((p) => p.dateKey == '2026-12-26').steps, 11200);
+    });
   });
 }
