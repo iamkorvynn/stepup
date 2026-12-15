@@ -3,76 +3,98 @@ import 'package:stepup/domain/step_math.dart';
 import 'package:stepup/domain/unit_system.dart';
 
 void main() {
-  group('StepMath', () {
-    test('computes distanceMeters and unit-converted distances', () {
+  group('StepMath distance estimation', () {
+    test('returns zero for non-positive steps or stride', () {
+      expect(StepMath.distanceMeters(steps: 0, strideLengthMeters: 0.762), 0.0);
+      expect(StepMath.distanceMeters(steps: -10, strideLengthMeters: 0.762), 0.0);
+      expect(StepMath.distanceMeters(steps: 1000, strideLengthMeters: 0), 0.0);
+      expect(StepMath.distanceMeters(steps: 1000, strideLengthMeters: -0.5), 0.0);
+    });
+
+    test('computes meters, km, and miles accurately across stride lengths', () {
+      for (final steps in [1, 500, 3500, 10000, 42195]) {
+        for (final stride in [0.60, 0.762, 0.90]) {
+          final meters = StepMath.distanceMeters(
+            steps: steps,
+            strideLengthMeters: stride,
+          );
+          expect(meters, closeTo(steps * stride, 1e-6));
+          expect(
+            StepMath.distanceInUnit(
+              steps: steps,
+              strideLengthMeters: stride,
+              unitSystem: UnitSystem.metric,
+            ),
+            closeTo(meters / 1000.0, 1e-6),
+          );
+          expect(
+            StepMath.distanceInUnit(
+              steps: steps,
+              strideLengthMeters: stride,
+              unitSystem: UnitSystem.imperial,
+            ),
+            closeTo(meters / 1609.344, 1e-6),
+          );
+        }
+      }
+    });
+  });
+
+  group('StepMath calorie estimation', () {
+    test('returns zero when steps, stride, or weight is non-positive', () {
       expect(
-        StepMath.distanceMeters(steps: 0, strideLengthMeters: 0.762),
+        StepMath.caloriesBurned(steps: 0, strideLengthMeters: 0.762, weightKg: 70),
         0.0,
       );
       expect(
-        StepMath.distanceMeters(steps: -10, strideLengthMeters: 0.762),
+        StepMath.caloriesBurned(steps: 5000, strideLengthMeters: 0, weightKg: 70),
         0.0,
       );
       expect(
-        StepMath.distanceMeters(steps: 10000, strideLengthMeters: 0.762),
-        closeTo(7620.0, 1e-6),
-      );
-      expect(
-        StepMath.distanceInUnit(
-          steps: 10000,
-          strideLengthMeters: 0.762,
-          unitSystem: UnitSystem.metric,
-        ),
-        closeTo(7.62, 1e-6),
-      );
-      expect(
-        StepMath.distanceInUnit(
-          steps: 10000,
-          strideLengthMeters: 0.762,
-          unitSystem: UnitSystem.imperial,
-        ),
-        closeTo(7620.0 / 1609.344, 1e-6),
+        StepMath.caloriesBurned(steps: 5000, strideLengthMeters: 0.762, weightKg: 0),
+        0.0,
       );
     });
 
-    test('computes calories burned proportionally to distance and weight', () {
-      expect(
-        StepMath.caloriesBurned(
-          steps: 0,
-          strideLengthMeters: 0.762,
-          weightKg: 70,
-        ),
-        0.0,
+    test('matches walking expenditure formula and scales with weight and stride', () {
+      final baseline = StepMath.caloriesBurned(
+        steps: 10000,
+        strideLengthMeters: 0.762,
+        weightKg: 70,
       );
-      expect(
-        StepMath.caloriesBurned(
-          steps: 10000,
-          strideLengthMeters: 0.762,
-          weightKg: 70,
-        ),
-        closeTo(7.62 * 70 * 0.57, 1e-6),
-      );
-      final light = StepMath.caloriesBurned(
-        steps: 5000,
-        strideLengthMeters: 0.75,
-        weightKg: 55,
-      );
-      final heavy = StepMath.caloriesBurned(
-        steps: 5000,
-        strideLengthMeters: 0.75,
-        weightKg: 90,
-      );
-      expect(heavy, greaterThan(light));
-    });
+      expect(baseline, closeTo(7.62 * 70 * 0.57, 1e-6));
 
-    test('estimates active minutes and stride from height', () {
+      final heavier = StepMath.caloriesBurned(
+        steps: 10000,
+        strideLengthMeters: 0.762,
+        weightKg: 95,
+      );
+      final longerStride = StepMath.caloriesBurned(
+        steps: 10000,
+        strideLengthMeters: 0.92,
+        weightKg: 70,
+      );
+      expect(heavier, greaterThan(baseline));
+      expect(longerStride, greaterThan(baseline));
+    });
+  });
+
+  group('StepMath active minutes & stride helper', () {
+    test('estimates active minutes with rounding', () {
       expect(StepMath.estimatedActiveMinutes(0), 0);
+      expect(StepMath.estimatedActiveMinutes(-20), 0);
+      expect(StepMath.estimatedActiveMinutes(49), 0);
+      expect(StepMath.estimatedActiveMinutes(50), 1);
       expect(StepMath.estimatedActiveMinutes(3500), 35);
+      expect(StepMath.estimatedActiveMinutes(10000), 100);
+    });
+
+    test('estimates stride from height across human range and clamps extremes', () {
       expect(StepMath.estimateStrideMetersFromHeightCm(0), 0.762);
-      expect(
-        StepMath.estimateStrideMetersFromHeightCm(175),
-        closeTo(0.72625, 1e-5),
-      );
+      expect(StepMath.estimateStrideMetersFromHeightCm(-170), 0.762);
+      expect(StepMath.estimateStrideMetersFromHeightCm(160), closeTo(0.664, 1e-4));
+      expect(StepMath.estimateStrideMetersFromHeightCm(175), closeTo(0.72625, 1e-5));
+      expect(StepMath.estimateStrideMetersFromHeightCm(190), closeTo(0.7885, 1e-4));
       expect(StepMath.estimateStrideMetersFromHeightCm(50), 0.35);
       expect(StepMath.estimateStrideMetersFromHeightCm(400), 1.40);
     });
