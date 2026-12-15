@@ -4,7 +4,7 @@ import 'package:stepup/domain/unit_system.dart';
 import 'package:stepup/domain/user_settings.dart';
 
 void main() {
-  group('UserSettings', () {
+  group('UserSettings defaults & clamping', () {
     test('has sensible offline defaults', () {
       const settings = UserSettings();
       expect(settings.dailyStepGoal, 10000);
@@ -20,35 +20,56 @@ void main() {
       expect(settings.eveningNudgeMinute, 0);
     });
 
-    test('sanitized and copyWith clamp out-of-range inputs', () {
-      const base = UserSettings();
-      final low = base.copyWith(
+    test('sanitized clamps lower bounds accurately', () {
+      final low = const UserSettings().copyWith(
         dailyStepGoal: 10,
         strideLengthMeters: 0.05,
         weightKg: 2.0,
         reminderHour: -5,
         reminderMinute: -1,
-        eveningNudgeHour: 99,
-        eveningNudgeMinute: 88,
+        eveningNudgeHour: -2,
+        eveningNudgeMinute: -9,
       );
       expect(low.dailyStepGoal, UserSettings.minDailyStepGoal);
       expect(low.strideLengthMeters, UserSettings.minStrideLengthMeters);
       expect(low.weightKg, UserSettings.minWeightKg);
       expect(low.reminderHour, 0);
       expect(low.reminderMinute, 0);
-      expect(low.eveningNudgeHour, 23);
-      expect(low.eveningNudgeMinute, 59);
+      expect(low.eveningNudgeHour, 0);
+      expect(low.eveningNudgeMinute, 0);
+    });
 
-      final high = base.copyWith(
+    test('sanitized clamps upper bounds accurately', () {
+      final high = const UserSettings().copyWith(
         dailyStepGoal: 999999,
         strideLengthMeters: 5.0,
         weightKg: 999.0,
+        reminderHour: 30,
+        reminderMinute: 70,
+        eveningNudgeHour: 99,
+        eveningNudgeMinute: 88,
       );
       expect(high.dailyStepGoal, UserSettings.maxDailyStepGoal);
       expect(high.strideLengthMeters, UserSettings.maxStrideLengthMeters);
       expect(high.weightKg, UserSettings.maxWeightKg);
+      expect(high.reminderHour, 23);
+      expect(high.reminderMinute, 59);
+      expect(high.eveningNudgeHour, 23);
+      expect(high.eveningNudgeMinute, 59);
     });
 
+    test('copyWith updates individual fields while preserving others', () {
+      const base = UserSettings();
+      expect(base.copyWith(dailyStepGoal: 6500).dailyStepGoal, 6500);
+      expect(base.copyWith(unitSystem: UnitSystem.imperial).unitSystem, UnitSystem.imperial);
+      expect(base.copyWith(themeMode: ThemeMode.dark).themeMode, ThemeMode.dark);
+      expect(base.copyWith(reminderEnabled: true).reminderEnabled, isTrue);
+      expect(base.copyWith(eveningNudgeEnabled: true).eveningNudgeEnabled, isTrue);
+      expect(base.copyWith(dailyStepGoal: 6500).weightKg, base.weightKg);
+    });
+  });
+
+  group('UserSettings serialization & equality', () {
     test('toJson and fromJson round-trip all properties', () {
       const original = UserSettings(
         dailyStepGoal: 12500,
@@ -71,11 +92,22 @@ void main() {
     });
 
     test('fromJson falls back gracefully on unknown enum strings or empty map', () {
+      expect(UserSettings.fromJson(const {}), const UserSettings());
       final restored = UserSettings.fromJson({
         'unitSystem': 'mars_units',
         'themeMode': 'neon',
+        'dailyStepGoal': 7500,
       });
-      expect(restored, const UserSettings());
+      expect(restored.unitSystem, UnitSystem.metric);
+      expect(restored.themeMode, ThemeMode.system);
+      expect(restored.dailyStepGoal, 7500);
+    });
+
+    test('equality distinguishes changed fields', () {
+      const a = UserSettings();
+      expect(a == a.copyWith(dailyStepGoal: 9000), isFalse);
+      expect(a == a.copyWith(themeMode: ThemeMode.light), isFalse);
+      expect(a == a.copyWith(reminderHour: 11), isFalse);
     });
   });
 }
