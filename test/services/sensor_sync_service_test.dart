@@ -215,5 +215,85 @@ void main() {
       expect(dec15?.goalSteps, 8000);
       expect(dec16?.goalSteps, 12000);
     });
+
+    test('persists sensor steps across multi-day rollover gap without losing prior day', () async {
+      await service.applyRawBootSteps(
+        rawBootSteps: 1000,
+        todayKey: '2026-12-10',
+        defaultGoalSteps: 10000,
+        nowMillis: 1000,
+      );
+      await service.applyRawBootSteps(
+        rawBootSteps: 4200,
+        todayKey: '2026-12-10',
+        defaultGoalSteps: 10000,
+        nowMillis: 2000,
+      );
+      // App reopened 5 days later without reboot.
+      final dec15 = await service.applyRawBootSteps(
+        rawBootSteps: 5800,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 10000,
+        nowMillis: 3000,
+      );
+      expect((await repo.getRecord('2026-12-10'))?.sensorSteps, 3200);
+      expect(dec15.sensorSteps, 1600);
+    });
+
+    test('handles same-day reboot after prior manual steps without altering manual adjustment', () async {
+      await repo.addManualSteps(
+        dateKey: '2026-12-15',
+        deltaSteps: 1500,
+        defaultGoalSteps: 10000,
+        updatedAtMillis: 500,
+      );
+      await service.applyRawBootSteps(
+        rawBootSteps: 1000,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 10000,
+        nowMillis: 1000,
+      );
+      await service.applyRawBootSteps(
+        rawBootSteps: 1800,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 10000,
+        nowMillis: 2000,
+      );
+      final afterReboot = await service.applyRawBootSteps(
+        rawBootSteps: 200,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 10000,
+        nowMillis: 3000,
+      );
+      expect(afterReboot.sensorSteps, 1000);
+      expect(afterReboot.manualSteps, 1500);
+      expect(afterReboot.totalSteps, 2500);
+    });
+
+    test('handles backwards clock shift cleanly in repository checkpoint', () async {
+      await service.applyRawBootSteps(
+        rawBootSteps: 2000,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 10000,
+        nowMillis: 1000,
+      );
+      await service.applyRawBootSteps(
+        rawBootSteps: 2600,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 10000,
+        nowMillis: 2000,
+      );
+      final shifted = await service.applyRawBootSteps(
+        rawBootSteps: 2700,
+        todayKey: '2026-12-14',
+        defaultGoalSteps: 10000,
+        nowMillis: 3000,
+      );
+      expect(shifted.dateKey, '2026-12-14');
+      expect(shifted.sensorSteps, 0);
+      final cp = await repo.getSensorCheckpoint();
+      expect(cp?.activeDateKey, '2026-12-14');
+      expect(cp?.dayBaselineRawSteps, 2700);
+    });
   });
 }
