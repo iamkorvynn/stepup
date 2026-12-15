@@ -2,8 +2,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:stepup/domain/chart_series.dart';
 import 'package:stepup/domain/daily_step_record.dart';
+import 'package:stepup/domain/unit_system.dart';
+import 'package:stepup/domain/user_settings.dart';
 import 'package:stepup/theme/app_theme.dart';
 import 'package:stepup/theme/motion_config.dart';
+import 'package:stepup/widgets/history_day_tile.dart';
 import 'package:stepup/widgets/step_bar_chart.dart';
 
 Widget _wrap(
@@ -165,6 +168,66 @@ void main() {
       await tester.pumpWidget(_wrap(StepBarChart(series: month)));
       await tester.pumpAndSettle();
       expect(find.text('Tap any bar for details'), findsOneWidget);
+    });
+  });
+
+  group('HistoryDayTile formatting, units & responsiveness', () {
+    testWidgets('renders Today label, Goal met badge, metric distance, and note', (tester) async {
+      var tapped = false;
+      const rec = DailyStepRecord(
+        dateKey: '2026-12-15',
+        sensorSteps: 9000,
+        manualSteps: 1500,
+        goalSteps: 10000,
+        note: 'Riverfront loop',
+        updatedAtMillis: 1,
+      );
+      await tester.pumpWidget(_wrap(
+        HistoryDayTile(
+          record: rec,
+          settings: const UserSettings(unitSystem: UnitSystem.metric),
+          isToday: true,
+          onEdit: () => tapped = true,
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Today'), findsOneWidget);
+      expect(find.text('Goal met'), findsOneWidget);
+      expect(find.text('10,500'), findsOneWidget);
+      expect(find.text('/ 10,000'), findsOneWidget);
+      expect(find.textContaining(' km'), findsOneWidget);
+      expect(find.text('Riverfront loop'), findsOneWidget);
+
+      await tester.tap(find.byType(HistoryDayTile));
+      await tester.pumpAndSettle();
+      expect(tapped, isTrue);
+    });
+
+    testWidgets('renders formatted past date, Missed badge, and imperial units on 280px width', (tester) async {
+      const rec = DailyStepRecord(
+        dateKey: '2026-12-14',
+        sensorSteps: 4200,
+        goalSteps: 10000,
+        note: 'Very long activity description that should ellipsize cleanly without overflowing',
+        updatedAtMillis: 1,
+      );
+      await tester.pumpWidget(_wrap(
+        HistoryDayTile(
+          record: rec,
+          settings: const UserSettings(unitSystem: UnitSystem.imperial),
+          isToday: false,
+          onEdit: () {},
+        ),
+        width: 280,
+        dark: true,
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Mon, Dec 14'), findsOneWidget);
+      expect(find.text('Missed'), findsOneWidget);
+      expect(find.textContaining(' mi'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }
