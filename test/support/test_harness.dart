@@ -339,16 +339,12 @@ class StepUpTestHarness {
     int initialTabIndex = 0,
     bool disableAnimations = false,
   }) {
-    final app = StepUpApp(
+    return StepUpApp(
       controller: controller,
       useGoogleFonts: false,
       enableAmbientLoops: false,
+      forceReducedMotion: disableAnimations,
       initialTabIndex: initialTabIndex,
-    );
-    if (!disableAnimations) return app;
-    return MediaQuery(
-      data: const MediaQueryData(disableAnimations: true),
-      child: app,
     );
   }
 
