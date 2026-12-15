@@ -72,5 +72,24 @@ void main() {
       expect(UnitSystem.metric.weightDisplayFromKg(0), 0.0);
       expect(UnitSystem.imperial.weightDisplayFromKg(0), 0.0);
     });
+
+    test('converts negative inputs deterministically without throwing', () {
+      expect(UnitSystem.metric.distanceFromMeters(-500), closeTo(-0.5, 1e-6));
+      expect(UnitSystem.imperial.weightKgFromDisplay(0), 0.0);
+      expect(UnitSystem.imperial.strideMetersFromDisplay(0), 0.0);
+    });
+
+    test('verifies exact imperial conversion factors for 1 mile, 1 inch, and 1 pound', () {
+      expect(UnitSystem.imperial.strideDisplayFromMeters(0.0254), closeTo(1.0, 1e-6));
+      expect(UnitSystem.imperial.strideMetersFromDisplay(12.0), closeTo(0.3048, 1e-6));
+      expect(UnitSystem.imperial.weightDisplayFromKg(1.0), closeTo(2.2046226218, 1e-5));
+    });
+
+    test('metric stride and weight conversions preserve fractional precision', () {
+      expect(UnitSystem.metric.strideDisplayFromMeters(0.735), closeTo(73.5, 1e-6));
+      expect(UnitSystem.metric.strideMetersFromDisplay(73.5), closeTo(0.735, 1e-6));
+      expect(UnitSystem.metric.weightDisplayFromKg(68.45), 68.45);
+      expect(UnitSystem.metric.weightKgFromDisplay(68.45), 68.45);
+    });
   });
 }
