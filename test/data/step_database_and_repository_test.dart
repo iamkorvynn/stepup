@@ -1,0 +1,240 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:stepup/data/settings_repository.dart';
+import 'package:stepup/data/sqlite_step_repository.dart';
+import 'package:stepup/data/step_database.dart';
+import 'package:stepup/domain/daily_step_record.dart';
+import 'package:stepup/domain/sensor_checkpoint.dart';
+import 'package:stepup/domain/unit_system.dart';
+import 'package:stepup/domain/user_settings.dart';
+
+void main() {
+  sqfliteFfiInit();
+
+  group('StepDatabase & SqliteStepRepository', () {
+    late Database db;
+    late SqliteStepRepository repo;
+
+    setUp(() async {
+      db = await StepDatabase.open(
+        factory: databaseFactoryFfi,
+        pathOverride: inMemoryDatabasePath,
+      );
+      repo = SqliteStepRepository(db);
+    });
+
+    tearDown(() async {
+      await repo.close();
+    });
+
+    test('starts completely empty with zero seed records or checkpoints', () async {
+      expect(await repo.getAllRecords(), isEmpty);
+      expect(await repo.getRecord('2026-12-15'), isNull);
+      expect(await repo.getSensorCheckpoint(), isNull);
+    });
+
+    test('upserts and queries records by date and range', () async {
+      await repo.upsertRecord(const DailyStepRecord(
+        dateKey: '2026-12-13',
+        sensorSteps: 4000,
+        manualSteps: 500,
+        goalSteps: 10000,
+        updatedAtMillis: 100,
+      ));
+      await repo.upsertRecord(const DailyStepRecord(
+        dateKey: '2026-12-15',
+        sensorSteps: 9000,
+        manualSteps: 1500,
+        goalSteps: 10000,
+        note: 'Park walk',
+        updatedAtMillis: 200,
+      ));
+      await repo.upsertRecord(const DailyStepRecord(
+        dateKey: '2026-12-14',
+        sensorSteps: 7200,
+        manualSteps: 0,
+        goalSteps: 10000,
+        updatedAtMillis: 150,
+      ));
+
+      final all = await repo.getAllRecords();
+      expect(all.map((r) => r.dateKey).toList(), [
+        '2026-12-15',
+        '2026-12-14',
+        '2026-12-13',
+      ]);
+
+      final ranged = await repo.getRecordsInRange('2026-12-13', '2026-12-14');
+      expect(ranged.map((r) => r.dateKey).toList(), [
+        '2026-12-13',
+        '2026-12-14',
+      ]);
+
+      final one = await repo.getRecord('2026-12-15');
+      expect(one?.totalSteps, 10500);
+      expect(one?.note, 'Park walk');
+    });
+
+    test('updateSensorSteps preserves existing manualSteps and goal snapshot', () async {
+      await repo.addManualSteps(
+        dateKey: '2026-12-15',
+        deltaSteps: 1200,
+        defaultGoalSteps: 8000,
+        updatedAtMillis: 100,
+        note: 'Treadmill',
+      );
+      final updated = await repo.updateSensorSteps(
+        dateKey: '2026-12-15',
+        sensorSteps: 5400,
+        defaultGoalSteps: 10000,
+        updatedAtMillis: 200,
+      );
+
+      expect(updated.sensorSteps, 5400);
+      expect(updated.manualSteps, 1200);
+      expect(updated.totalSteps, 6600);
+      expect(updated.goalSteps, 8000);
+      expect(updated.note, 'Treadmill');
+    });
+
+    test('setDayTotalSteps adjusts manualSteps coherently without overwriting sensorSteps', () async {
+      await repo.updateSensorSteps(
+        dateKey: '2026-12-15',
+        sensorSteps: 3000,
+        defaultGoalSteps: 10000,
+        updatedAtMillis: 100,
+      );
+      final setExact = await repo.setDayTotalSteps(
+        dateKey: '2026-12-15',
+        targetTotalSteps: 7500,
+        defaultGoalSteps: 10000,
+        updatedAtMillis: 200,
+        note: 'Corrected watch steps',
+      );
+      expect(setExact.sensorSteps, 3000);
+      expect(setExact.manualSteps, 4500);
+      expect(setExact.totalSteps, 7500);
+      expect(setExact.note, 'Corrected watch steps');
+
+      final cleared = await repo.clearManualSteps(
+        dateKey: '2026-12-15',
+        updatedAtMillis: 300,
+      );
+      expect(cleared?.manualSteps, 0);
+      expect(cleared?.totalSteps, 3000);
+    });
+
+    test('updateGoalSnapshot updates existing record goal only', () async {
+      await repo.updateGoalSnapshot(
+        dateKey: '2026-12-15',
+        goalSteps: 12000,
+        updatedAtMillis: 100,
+      );
+      expect(await repo.getRecord('2026-12-15'), isNull);
+
+      await repo.addManualSteps(
+        dateKey: '2026-12-15',
+        deltaSteps: 5000,
+        defaultGoalSteps: 10000,
+        updatedAtMillis: 100,
+      );
+      await repo.updateGoalSnapshot(
+        dateKey: '2026-12-15',
+        goalSteps: 12000,
+        updatedAtMillis: 200,
+      );
+      expect((await repo.getRecord('2026-12-15'))?.goalSteps, 12000);
+    });
+
+    test('saves and loads SensorCheckpoint and clears all data cleanly', () async {
+      const checkpoint = SensorCheckpoint(
+        activeDateKey: '2026-12-15',
+        lastRawBootSteps: 9100,
+        dayBaselineRawSteps: 5000,
+        accumulatedBeforeReset: 200,
+        updatedAtMillis: 500,
+      );
+      await repo.saveSensorCheckpoint(checkpoint);
+      expect(await repo.getSensorCheckpoint(), checkpoint);
+
+      await repo.addManualSteps(
+        dateKey: '2026-12-15',
+        deltaSteps: 1000,
+        defaultGoalSteps: 10000,
+        updatedAtMillis: 600,
+      );
+
+      await repo.clearAllData();
+      expect(await repo.getAllRecords(), isEmpty);
+      expect(await repo.getSensorCheckpoint(), isNull);
+    });
+
+    test('migrates v1 schema to v2 without losing existing records or checkpoints', () async {
+      final v1Db = await databaseFactoryFfi.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(
+          version: 1,
+          onCreate: (d, _) => StepDatabase.createV1Schema(d),
+        ),
+      );
+      await v1Db.insert(StepDatabase.tableDailySteps, {
+        'date_key': '2026-12-10',
+        'sensor_steps': 6400,
+        'manual_steps': 600,
+        'goal_steps': 10000,
+      });
+      await v1Db.insert(StepDatabase.tableSensorCheckpoint, {
+        'id': 1,
+        'active_date_key': '2026-12-10',
+        'last_raw_boot_steps': 8000,
+        'day_baseline_raw_steps': 1600,
+        'accumulated_before_reset': 0,
+      });
+
+      await StepDatabase.migrateSchema(v1Db, 1, 2);
+
+      final v1Repo = SqliteStepRepository(v1Db);
+      final migrated = await v1Repo.getRecord('2026-12-10');
+      expect(migrated?.totalSteps, 7000);
+      expect(migrated?.note, isNull);
+      expect(migrated?.updatedAtMillis, 0);
+
+      final checkpoint = await v1Repo.getSensorCheckpoint();
+      expect(checkpoint?.activeDateKey, '2026-12-10');
+      expect(checkpoint?.currentDaySensorSteps, 6400);
+      await v1Repo.close();
+    });
+  });
+
+  group('SharedPreferencesSettingsRepository', () {
+    test('returns defaults initially, persists updates, and handles malformed JSON', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final repo = SharedPreferencesSettingsRepository(prefs);
+
+      expect(await repo.loadSettings(), const UserSettings());
+
+      const updated = UserSettings(
+        dailyStepGoal: 12000,
+        strideLengthMeters: 0.80,
+        weightKg: 74.0,
+        unitSystem: UnitSystem.imperial,
+        reminderEnabled: true,
+        reminderHour: 8,
+        reminderMinute: 15,
+      );
+      await repo.saveSettings(updated);
+      expect(await repo.loadSettings(), updated);
+
+      await prefs.setString(
+        SharedPreferencesSettingsRepository.settingsKey,
+        '{not-valid-json',
+      );
+      expect(await repo.loadSettings(), const UserSettings());
+
+      await repo.resetSettings();
+      expect(await repo.loadSettings(), const UserSettings());
+    });
+  });
+}
