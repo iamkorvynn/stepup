@@ -349,9 +349,11 @@ class SettingsScreen extends StatelessWidget {
                     children: [
                       const Icon(AppIcons.shieldCheck, size: 20),
                       const SizedBox(width: 10),
-                      Text(
-                        'Step Sensor & Permissions',
-                        style: theme.textTheme.titleMedium,
+                      Expanded(
+                        child: Text(
+                          'Step Sensor & Permissions',
+                          style: theme.textTheme.titleMedium,
+                        ),
                       ),
                     ],
                   ),
