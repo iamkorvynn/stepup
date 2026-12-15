@@ -74,5 +74,27 @@ void main() {
       expect(stats.totalSteps, 14000);
       expect(stats.dailyAverage, 2000);
     });
+
+    test('ignores zero-step records when computing activeDays and dailyAverage', () {
+      final stats = HistoryStats.fromRecords([
+        _rec('2026-12-13', 0),
+        _rec('2026-12-14', 6000),
+        _rec('2026-12-15', 8000),
+      ]);
+      expect(stats.activeDays, 2);
+      expect(stats.totalSteps, 14000);
+      expect(stats.dailyAverage, 7000);
+      expect(stats.bestDayKey, '2026-12-15');
+    });
+
+    test('handles empty record list cleanly with null bestDayKey', () {
+      final stats = HistoryStats.fromRecords(const []);
+      expect(stats.totalSteps, 0);
+      expect(stats.activeDays, 0);
+      expect(stats.dailyAverage, 0);
+      expect(stats.bestDaySteps, 0);
+      expect(stats.bestDayKey, isNull);
+      expect(stats.goalsMetCount, 0);
+    });
   });
 }
