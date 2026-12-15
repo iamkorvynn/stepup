@@ -117,7 +117,9 @@ flutter run
 flutter build apk --release
 ```
 
-### Verification Notes
+### Verification & Android Release Details
 
-- Unit, SQLite (`sqflite_common_ffi`), controller, widget, screen, and app integration tests run against `InMemoryStepRepository` / `sqflite_common_ffi` and fake/desktop-fallback platform clients.
-- Physical Android hardware pedometer sensor streams, OEM background scheduling, and on-device notification delivery cannot be verified in a headless Linux VM and should be smoke-tested on a physical Android device.
+- **Release APK metadata:** Package `dev.numaan.stepup`, `versionName 1.0.0` (`versionCode 1`), label `StepUp`, output at `build/app/outputs/flutter-apk/app-release.apk`.
+- **Declared permissions:** `INTERNET`, `ACTIVITY_RECOGNITION`, `POST_NOTIFICATIONS`, and `RECEIVE_BOOT_COMPLETED`.
+- **Host test scope:** Unit, SQLite (`sqflite_common_ffi`), controller, widget, screen, and app integration tests run against `InMemoryStepRepository` / `sqflite_common_ffi` and fake/desktop-fallback platform clients (`TestPedometerClient`, `TestPermissionService`, `TestNotificationScheduler`).
+- **On-device gaps:** Physical Android hardware pedometer sensor streams, OEM background scheduling, and on-device notification delivery cannot be verified in a headless Linux VM and should be smoke-tested on a physical Android device.
