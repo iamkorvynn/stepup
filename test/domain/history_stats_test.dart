@@ -2,7 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:stepup/domain/daily_step_record.dart';
 import 'package:stepup/domain/history_stats.dart';
 
-DailyStepRecord _rec(String dateKey, int sensor, {int manual = 0, int goal = 10000}) {
+DailyStepRecord _rec(
+  String dateKey,
+  int sensor, {
+  int manual = 0,
+  int goal = 10000,
+}) {
   return DailyStepRecord(
     dateKey: dateKey,
     sensorSteps: sensor,
@@ -22,12 +27,22 @@ void main() {
       );
     });
 
+    test('computes single-day stats cleanly', () {
+      final stats = HistoryStats.fromRecords([_rec('2026-12-15', 8400)]);
+      expect(stats.totalSteps, 8400);
+      expect(stats.dailyAverage, 8400);
+      expect(stats.bestDaySteps, 8400);
+      expect(stats.bestDayKey, '2026-12-15');
+      expect(stats.goalsMetCount, 0);
+      expect(stats.activeDaysCount, 1);
+    });
+
     test('computes total, average over active days, best day, and goals met', () {
       final stats = HistoryStats.fromRecords([
-        _rec('2026-12-12', 8000, manual: 2500), // 10500 (goal met)
-        _rec('2026-12-13', 6000), // 6000
-        _rec('2026-12-14', 12000), // 12000 (best, goal met)
-        _rec('2026-12-15', 0), // inactive day
+        _rec('2026-12-12', 8000, manual: 2500),
+        _rec('2026-12-13', 6000),
+        _rec('2026-12-14', 12000),
+        _rec('2026-12-15', 0),
       ]);
 
       expect(stats.totalSteps, 28500);
@@ -36,6 +51,15 @@ void main() {
       expect(stats.bestDaySteps, 12000);
       expect(stats.bestDayKey, '2026-12-14');
       expect(stats.goalsMetCount, 2);
+    });
+
+    test('supports custom per-day goal snapshots when counting goals met', () {
+      final stats = HistoryStats.fromRecords([
+        _rec('2026-12-13', 6500, goal: 6000),
+        _rec('2026-12-14', 9500, goal: 10000),
+      ]);
+      expect(stats.goalsMetCount, 1);
+      expect(stats.bestDayKey, '2026-12-14');
     });
 
     test('supports averaging over full window when requested', () {
