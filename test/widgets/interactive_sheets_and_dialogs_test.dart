@@ -630,5 +630,184 @@ void main() {
       expect(result?.mode, ManualEntryMode.setTotal);
       expect(result?.steps, 2500);
     });
+
+    testWidgets('NumberSettingDialog validates decimal bounds and rejects malformed numbers', (tester) async {
+      double? result;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(useGoogleFonts: false),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () async {
+                    result = await showDialog<double>(
+                      context: context,
+                      builder: (_) => const NumberSettingDialog(
+                        title: 'Body weight',
+                        label: 'Weight',
+                        initialValue: 70.0,
+                        min: 25.0,
+                        max: 250.0,
+                        allowDecimal: true,
+                        unitSuffix: 'kg',
+                      ),
+                    );
+                  },
+                  child: const Text('Open Weight'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open Weight'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.widgetWithText(TextFormField, 'Weight'), '12.3.4');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a valid number'), findsOneWidget);
+
+      await tester.enterText(find.widgetWithText(TextFormField, 'Weight'), '24.9');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter between 25.0 and 250.0'), findsOneWidget);
+
+      await tester.enterText(find.widgetWithText(TextFormField, 'Weight'), '72.5');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(result, 72.5);
+    });
+
+    testWidgets('NumberSettingDialog ignores out-of-range height in stride estimator', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(useGoogleFonts: false),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () => showDialog<double>(
+                    context: context,
+                    builder: (_) => const NumberSettingDialog(
+                      title: 'Stride length',
+                      label: 'Stride',
+                      initialValue: 76.2,
+                      min: 35.0,
+                      max: 140.0,
+                      allowDecimal: true,
+                      unitSuffix: 'cm',
+                      showHeightEstimator: true,
+                    ),
+                  ),
+                  child: const Text('Open Stride'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open Stride'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.widgetWithText(TextField, 'e.g. 175'), '50');
+      await tester.tap(find.text('Estimate'));
+      await tester.pumpAndSettle();
+      expect(find.text('76.2'), findsOneWidget);
+
+      await tester.enterText(find.widgetWithText(TextField, 'e.g. 175'), '300');
+      await tester.tap(find.text('Estimate'));
+      await tester.pumpAndSettle();
+      expect(find.text('76.2'), findsOneWidget);
+    });
+
+    testWidgets('EditDaySheet trims updated note and saves target total cleanly', (tester) async {
+      EditDayResult? result;
+      const rec = DailyStepRecord(
+        dateKey: '2026-12-14',
+        sensorSteps: 3000,
+        manualSteps: 500,
+        goalSteps: 10000,
+        note: 'Morning walk',
+        updatedAtMillis: 1,
+      );
+      await tester.pumpWidget(
+        MotionConfig(
+          enableAmbientLoops: false,
+          child: MaterialApp(
+            theme: AppTheme.dark(useGoogleFonts: false),
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      result = await showModalBottomSheet<EditDayResult>(
+                        context: context,
+                        isScrollControlled: true,
+                        builder: (_) => const EditDaySheet(record: rec),
+                      );
+                    },
+                    child: const Text('Edit Dark'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Edit Dark'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Note (optional)'),
+        '  Sunset trail  ',
+      );
+      await tester.tap(find.text('Save Changes'));
+      await tester.pumpAndSettle();
+      expect(result?.clearManual, isFalse);
+      expect(result?.targetTotalSteps, 3500);
+      expect(result?.note, 'Sunset trail');
+    });
+
+    testWidgets('ExportPreviewSheet renders cleanly in dark mode on 300px width', (tester) async {
+      tester.view.physicalSize = const Size(300, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MotionConfig(
+          enableAmbientLoops: false,
+          child: MaterialApp(
+            theme: AppTheme.dark(useGoogleFonts: false),
+            home: const Scaffold(
+              body: ExportPreviewSheet(
+                jsonData: '{"app":"StepUp","records":[{"date":"2026-12-15","totalSteps":4200}]}',
+                csvData: 'date,total_steps\n2026-12-15,4200\n',
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Export step data'), findsOneWidget);
+      expect(find.text('Copy JSON'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('ClearDataDialog renders cleanly in dark mode', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark(useGoogleFonts: false),
+          home: const Scaffold(body: ClearDataDialog()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Clear all step data?'), findsOneWidget);
+      expect(find.text('Also reset goals & preferences'), findsOneWidget);
+      expect(find.text('Clear All'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }
