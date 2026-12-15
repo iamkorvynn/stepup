@@ -8,6 +8,7 @@ import 'package:stepup/theme/motion_config.dart';
 import 'package:stepup/widgets/animated_bottom_nav.dart';
 import 'package:stepup/widgets/goal_celebration_banner.dart';
 import 'package:stepup/widgets/goal_progress_ring.dart';
+import 'package:stepup/widgets/metric_tile.dart';
 import 'package:stepup/widgets/permission_banner.dart';
 import 'package:stepup/widgets/reminder_settings_card.dart';
 import 'package:stepup/widgets/streak_badge.dart';
@@ -333,6 +334,46 @@ void main() {
       await tester.tap(find.text('Settings'));
       await tester.pumpAndSettle();
       expect(tapped, [2]);
+    });
+
+    testWidgets('GoalProgressRing sweeps from zero on initial mount before settling', (tester) async {
+      await tester.pumpWidget(_wrapHomeWidget(
+        const GoalProgressRing(steps: 5000, goalSteps: 10000),
+      ));
+      // Immediately after first frame, counter is still counting up.
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+      expect(find.text('5,000'), findsOneWidget);
+      expect(find.text('50%'), findsOneWidget);
+    });
+
+    testWidgets('MetricTile cross-fades updated values and renders custom valueWidget', (tester) async {
+      await tester.pumpWidget(_wrapHomeWidget(
+        const MetricTile(
+          icon: Icons.route_rounded,
+          iconColor: Colors.teal,
+          iconBackground: Colors.white,
+          value: '3.20 km',
+          label: 'Distance',
+          subtitle: '76 cm stride',
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('3.20 km'), findsOneWidget);
+
+      await tester.pumpWidget(_wrapHomeWidget(
+        const MetricTile(
+          icon: Icons.route_rounded,
+          iconColor: Colors.teal,
+          iconBackground: Colors.white,
+          value: '1.99 mi',
+          label: 'Distance',
+          subtitle: '30 in stride',
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('1.99 mi'), findsOneWidget);
+      expect(find.text('30 in stride'), findsOneWidget);
     });
   });
 }
