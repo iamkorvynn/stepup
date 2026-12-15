@@ -12,12 +12,14 @@ class StepUpApp extends StatelessWidget {
     required this.controller,
     this.useGoogleFonts = true,
     this.enableAmbientLoops = true,
+    this.forceReducedMotion = false,
     this.initialTabIndex = 0,
   });
 
   final StepController controller;
   final bool useGoogleFonts;
   final bool enableAmbientLoops;
+  final bool forceReducedMotion;
   final int initialTabIndex;
 
   @override
@@ -40,6 +42,13 @@ class StepUpApp extends StatelessWidget {
                 MotionConfig.transition,
               ),
               themeAnimationCurve: MotionConfig.easeOut,
+              builder: forceReducedMotion
+                  ? (context, child) => MediaQuery(
+                        data: MediaQuery.of(context)
+                            .copyWith(disableAnimations: true),
+                        child: child!,
+                      )
+                  : null,
               home: StepUpShell(initialTabIndex: initialTabIndex),
             );
           },
