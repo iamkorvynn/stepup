@@ -78,6 +78,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
       builder: (_) => ManualEntrySheet(
         todayKey: controller.todayKey,
         currentDaySteps: controller.todaySteps,
+        stepsLookup: (key) => controller.records
+            .where((r) => r.dateKey == key)
+            .fold<int>(0, (_, r) => r.totalSteps),
       ),
     );
     if (result == null || !context.mounted) return;
@@ -251,6 +254,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             ),
                           ),
                         ),
+                        if (_windowOffset > 0)
+                          TextButton(
+                            onPressed: () => setState(() => _windowOffset = 0),
+                            child: const Text('Latest'),
+                          ),
                         IconButton(
                           tooltip: 'Next ${_range.label}',
                           onPressed: _windowOffset > 0
