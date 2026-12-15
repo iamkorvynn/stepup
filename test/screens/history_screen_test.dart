@@ -215,5 +215,117 @@ void main() {
       expect(find.text('History'), findsWidgets);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('browses 30 Days windows forward/backward and resets offset when switching range', (tester) async {
+      _usePhoneViewport(tester);
+      final harness = await StepUpTestHarness.create();
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp(initialTabIndex: 1));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('30 Days'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Previous 30 Days'));
+      await tester.pumpAndSettle();
+      expect(find.text('Latest'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Next 30 Days'));
+      await tester.pumpAndSettle();
+      expect(find.text('Latest'), findsNothing);
+
+      await tester.tap(find.byTooltip('Previous 30 Days'));
+      await tester.pumpAndSettle();
+      expect(find.text('Latest'), findsOneWidget);
+
+      await tester.tap(find.text('7 Days'));
+      await tester.pumpAndSettle();
+      expect(find.text('Latest'), findsNothing);
+    });
+
+    testWidgets('logs first entry via EmptyHistoryIllustration CTA and renders HistoryDayTile', (tester) async {
+      _usePhoneViewport(tester);
+      final harness = await StepUpTestHarness.create();
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp(initialTabIndex: 1));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Add Steps for Any Day'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text('Add Steps for Any Day'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add Steps for Any Day'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('+2,500'));
+      await tester.tap(find.text('Save Added Steps'));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.byType(HistoryDayTile),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.byType(HistoryDayTile), findsOneWidget);
+      expect(find.text('2,500'), findsWidgets);
+    });
+
+    testWidgets('sets exact day total from Log Day sheet in Set Day Total mode', (tester) async {
+      _usePhoneViewport(tester);
+      final harness = await StepUpTestHarness.create();
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp(initialTabIndex: 1));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Log Day'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Set Day Total'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Target total steps'),
+        '11400',
+      );
+      await tester.tap(find.text('Update Day Total'));
+      await tester.pumpAndSettle();
+
+      expect(harness.controller.todaySteps, 11400);
+      expect(harness.controller.streakSummary.currentStreak, 1);
+    });
+
+    testWidgets('hides today-open grace note once today goal is met', (tester) async {
+      _usePhoneViewport(tester);
+      final harness = await StepUpTestHarness.create(
+        initialRecords: const [
+          DailyStepRecord(
+            dateKey: '2026-12-14',
+            sensorSteps: 10200,
+            goalSteps: 10000,
+            updatedAtMillis: 100,
+          ),
+          DailyStepRecord(
+            dateKey: '2026-12-15',
+            sensorSteps: 10500,
+            goalSteps: 10000,
+            updatedAtMillis: 200,
+          ),
+        ],
+      );
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp(initialTabIndex: 1));
+      await tester.pumpAndSettle();
+
+      expect(find.text('2 days'), findsNWidgets(2));
+      expect(
+        find.textContaining('streak stays alive until midnight'),
+        findsNothing,
+      );
+    });
   });
 }
