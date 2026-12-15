@@ -1,0 +1,170 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:stepup/domain/chart_series.dart';
+import 'package:stepup/domain/daily_step_record.dart';
+import 'package:stepup/theme/app_theme.dart';
+import 'package:stepup/theme/motion_config.dart';
+import 'package:stepup/widgets/step_bar_chart.dart';
+
+Widget _wrap(
+  Widget child, {
+  bool dark = false,
+  bool disableAnimations = false,
+  double width = 360,
+}) {
+  return MotionConfig(
+    enableAmbientLoops: false,
+    child: MediaQuery(
+      data: MediaQueryData(disableAnimations: disableAnimations),
+      child: MaterialApp(
+        theme: dark
+            ? AppTheme.dark(useGoogleFonts: false)
+            : AppTheme.light(useGoogleFonts: false),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: SizedBox(width: width, child: child),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+void main() {
+  group('StepBarChart rendering, selection & layout', () {
+    testWidgets('renders empty 7-day and 30-day series without overflow', (tester) async {
+      final emptyWeek = ChartSeriesBuilder.build(
+        range: ChartRange.week,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 10000,
+        records: const [],
+      );
+      await tester.pumpWidget(_wrap(StepBarChart(series: emptyWeek)));
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('7 Days step bar chart'), findsOneWidget);
+      expect(find.text('Tap any bar for details'), findsOneWidget);
+
+      final emptyMonth = ChartSeriesBuilder.build(
+        range: ChartRange.month,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 10000,
+        records: const [],
+      );
+      await tester.pumpWidget(_wrap(StepBarChart(series: emptyMonth)));
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('30 Days step bar chart'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('toggling the same bar twice clears selection tooltip', (tester) async {
+      final week = ChartSeriesBuilder.build(
+        range: ChartRange.week,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 10000,
+        records: const [
+          DailyStepRecord(
+            dateKey: '2026-12-15',
+            sensorSteps: 8400,
+            goalSteps: 10000,
+            updatedAtMillis: 1,
+          ),
+        ],
+      );
+      ChartBarPoint? lastSelected;
+      await tester.pumpWidget(_wrap(
+        StepBarChart(
+          series: week,
+          onBarSelected: (pt) => lastSelected = pt,
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      final paint = find.byType(CustomPaint).last;
+      final tl = tester.getTopLeft(paint);
+      final sz = tester.getSize(paint);
+      final todayOffset = Offset(tl.dx + sz.width * 0.94, tl.dy + sz.height * 0.5);
+
+      await tester.tapAt(todayOffset);
+      await tester.pumpAndSettle();
+      expect(lastSelected?.dateKey, '2026-12-15');
+      expect(find.textContaining('8,400 steps'), findsOneWidget);
+
+      await tester.tapAt(todayOffset);
+      await tester.pumpAndSettle();
+      expect(find.text('Tap any bar for details'), findsOneWidget);
+    });
+
+    testWidgets('renders cleanly in dark mode, reduced motion, and 260px narrow width', (tester) async {
+      final week = ChartSeriesBuilder.build(
+        range: ChartRange.week,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 10000,
+        records: const [
+          DailyStepRecord(
+            dateKey: '2026-12-14',
+            sensorSteps: 12000,
+            goalSteps: 10000,
+            updatedAtMillis: 1,
+          ),
+          DailyStepRecord(
+            dateKey: '2026-12-15',
+            sensorSteps: 4200,
+            goalSteps: 10000,
+            updatedAtMillis: 2,
+          ),
+        ],
+      );
+      await tester.pumpWidget(_wrap(
+        StepBarChart(series: week),
+        dark: true,
+        disableAnimations: true,
+        width: 260,
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('Goal met'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('updates selection when switching from 7-day to 30-day series', (tester) async {
+      final week = ChartSeriesBuilder.build(
+        range: ChartRange.week,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 10000,
+        records: const [
+          DailyStepRecord(
+            dateKey: '2026-12-15',
+            sensorSteps: 5000,
+            goalSteps: 10000,
+            updatedAtMillis: 1,
+          ),
+        ],
+      );
+      final month = ChartSeriesBuilder.build(
+        range: ChartRange.month,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 10000,
+        records: const [
+          DailyStepRecord(
+            dateKey: '2026-12-15',
+            sensorSteps: 5000,
+            goalSteps: 10000,
+            updatedAtMillis: 1,
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(_wrap(StepBarChart(series: week)));
+      await tester.pumpAndSettle();
+      final paint = find.byType(CustomPaint).last;
+      final tl = tester.getTopLeft(paint);
+      final sz = tester.getSize(paint);
+      await tester.tapAt(Offset(tl.dx + sz.width * 0.94, tl.dy + sz.height * 0.5));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('5,000 steps'), findsOneWidget);
+
+      await tester.pumpWidget(_wrap(StepBarChart(series: month)));
+      await tester.pumpAndSettle();
+      expect(find.text('Tap any bar for details'), findsOneWidget);
+    });
+  });
+}
