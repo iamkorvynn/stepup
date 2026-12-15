@@ -379,5 +379,114 @@ void main() {
       expect(find.text('11,500'), findsOneWidget);
       expect(find.text('3'), findsOneWidget);
     });
+
+    testWidgets('StepBarChart supports bar selection in 30-day month view', (tester) async {
+      final month = ChartSeriesBuilder.build(
+        range: ChartRange.month,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 10000,
+        records: const [
+          DailyStepRecord(
+            dateKey: '2026-12-15',
+            sensorSteps: 9200,
+            goalSteps: 10000,
+            updatedAtMillis: 1,
+          ),
+        ],
+      );
+      ChartBarPoint? selected;
+      await tester.pumpWidget(_wrap(
+        StepBarChart(
+          series: month,
+          onBarSelected: (pt) => selected = pt,
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      final paint = find.byType(CustomPaint).last;
+      final tl = tester.getTopLeft(paint);
+      final sz = tester.getSize(paint);
+      await tester.tapAt(Offset(tl.dx + sz.width * 0.985, tl.dy + sz.height * 0.5));
+      await tester.pumpAndSettle();
+      expect(selected?.dateKey, '2026-12-15');
+      expect(find.textContaining('9,200 steps'), findsOneWidget);
+    });
+
+    testWidgets('StepBarChart handles empty points list tap safely without throwing', (tester) async {
+      const emptySeries = ChartSeries(
+        range: ChartRange.week,
+        startDateKey: '2026-12-09',
+        endDateKey: '2026-12-15',
+        points: [],
+        maxY: 10000,
+        goalLine: 10000,
+      );
+      await tester.pumpWidget(_wrap(const StepBarChart(series: emptySeries)));
+      await tester.pumpAndSettle();
+      final paint = find.byType(CustomPaint).last;
+      await tester.tap(paint);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('HistoryDayTile formats calories and hides empty notes', (tester) async {
+      const rec = DailyStepRecord(
+        dateKey: '2026-12-15',
+        sensorSteps: 10000,
+        goalSteps: 10000,
+        note: '',
+        updatedAtMillis: 1,
+      );
+      await tester.pumpWidget(_wrap(
+        HistoryDayTile(
+          record: rec,
+          settings: const UserSettings(),
+          isToday: true,
+          onEdit: () {},
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('304 kcal'), findsOneWidget);
+      expect(find.textContaining('7.62 km'), findsOneWidget);
+    });
+
+    testWidgets('WeeklyTrendChip formats flat zero-percent delta cleanly in dark mode', (tester) async {
+      await tester.pumpWidget(_wrap(
+        const WeeklyTrendChip(
+          comparison: WeeklyTrendComparison(
+            currentWindowTotal: 14000,
+            previousWindowTotal: 14000,
+            hasComparison: true,
+          ),
+        ),
+        dark: true,
+        width: 260,
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('+0 vs prior 7d (+0%)'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('SummaryStatsGrid renders cleanly on 260px narrow screen in dark mode', (tester) async {
+      await tester.pumpWidget(_wrap(
+        const SummaryStatsGrid(
+          stats: HistoryStats(
+            totalSteps: 92400,
+            dailyAverage: 13200,
+            bestDaySteps: 18500,
+            bestDayKey: '2026-12-14',
+            goalsMetCount: 6,
+            activeDaysCount: 7,
+          ),
+        ),
+        dark: true,
+        disableAnimations: true,
+        width: 260,
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('13,200'), findsOneWidget);
+      expect(find.text('18,500'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }
