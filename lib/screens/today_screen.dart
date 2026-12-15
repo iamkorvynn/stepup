@@ -455,17 +455,23 @@ class _SensorStatusChip extends StatelessWidget {
         ),
     };
 
-    return Container(
+    return AnimatedContainer(
+      duration: MotionConfig.duration(context, MotionConfig.fast),
+      curve: MotionConfig.easeOut,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(10),
       ),
-      child: Text(
-        label,
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: fg,
-          fontWeight: FontWeight.w700,
+      child: AnimatedSwitcher(
+        duration: MotionConfig.duration(context, MotionConfig.fast),
+        child: Text(
+          key: ValueKey(label),
+          label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: fg,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
     );
@@ -486,10 +492,14 @@ class _SourceStat extends StatelessWidget {
       children: [
         Text(label, style: theme.textTheme.bodySmall),
         const SizedBox(height: 2),
-        Text(
-          value,
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontFeatures: const [FontFeature.tabularFigures()],
+        AnimatedSwitcher(
+          duration: MotionConfig.duration(context, MotionConfig.fast),
+          child: Text(
+            key: ValueKey(value),
+            value,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ),
       ],
