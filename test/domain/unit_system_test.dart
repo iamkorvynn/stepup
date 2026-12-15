@@ -91,5 +91,10 @@ void main() {
       expect(UnitSystem.metric.weightDisplayFromKg(68.45), 68.45);
       expect(UnitSystem.metric.weightKgFromDisplay(68.45), 68.45);
     });
+
+    test('converts marathon distance 42,195 m to miles and kilometers accurately', () {
+      expect(UnitSystem.metric.distanceFromMeters(42195), closeTo(42.195, 1e-6));
+      expect(UnitSystem.imperial.distanceFromMeters(42195), closeTo(26.218757, 1e-5));
+    });
   });
 }

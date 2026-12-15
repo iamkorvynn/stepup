@@ -191,5 +191,15 @@ void main() {
       );
       expect(km, closeTo(76.2, 1e-6));
     });
+
+    test('caloriesBurned yields ~304 kcal for default 10,000 steps at 0.762 m and 70 kg', () {
+      final kcal = StepMath.caloriesBurned(
+        steps: 10000,
+        strideLengthMeters: 0.762,
+        weightKg: 70.0,
+      );
+      expect(kcal.round(), 304);
+      expect(kcal, closeTo(304.038, 1e-3));
+    });
   });
 }
