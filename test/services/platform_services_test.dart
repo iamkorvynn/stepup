@@ -25,14 +25,17 @@ void main() {
 
   group('DevicePedometerClient & DevicePermissionService desktop fallback', () {
     test('DevicePedometerClient reports unsupported on Linux host and emits empty streams', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
       const client = DevicePedometerClient();
-      expect(defaultTargetPlatform, TargetPlatform.linux);
       expect(client.isSupported, isFalse);
       expect(await client.stepCountStream.isEmpty, isTrue);
       expect(await client.pedestrianStatusStream.isEmpty, isTrue);
     });
 
     test('DevicePermissionService returns unavailable and false on unsupported host', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
       const perms = DevicePermissionService();
       expect(
         await perms.checkActivityRecognition(),
@@ -56,6 +59,8 @@ void main() {
 
   group('LocalNotificationScheduler desktop fallback & constants', () {
     test('initialize, syncReminders, and cancelAll complete safely on Linux host', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
       final scheduler = LocalNotificationScheduler();
       await scheduler.initialize();
       await scheduler.syncReminders(
