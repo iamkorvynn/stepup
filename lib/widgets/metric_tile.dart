@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:stepup/theme/app_colors.dart';
+import 'package:stepup/theme/motion_config.dart';
 
 /// Compact metric card displaying an icon, numeric headline, and label.
 class MetricTile extends StatelessWidget {
@@ -49,13 +50,20 @@ class MetricTile extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               valueWidget ??
-                  Text(
-                    value,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontFeatures: const [FontFeature.tabularFigures()],
+                  AnimatedSwitcher(
+                    duration: MotionConfig.duration(context, MotionConfig.fast),
+                    child: Align(
+                      key: ValueKey(value),
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        value,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
               const SizedBox(height: 2),
               Text(

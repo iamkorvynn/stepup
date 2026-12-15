@@ -352,7 +352,14 @@ class _StreakColumn extends StatelessWidget {
             children: [
               Text(label, style: theme.textTheme.bodySmall),
               const SizedBox(height: 2),
-              Text(value, style: theme.textTheme.titleMedium),
+              AnimatedSwitcher(
+                duration: MotionConfig.duration(context, MotionConfig.fast),
+                child: Align(
+                  key: ValueKey(value),
+                  alignment: Alignment.centerLeft,
+                  child: Text(value, style: theme.textTheme.titleMedium),
+                ),
+              ),
             ],
           ),
         ),
