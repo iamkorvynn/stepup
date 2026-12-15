@@ -113,5 +113,68 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Open Formulas'), findsOneWidget);
     });
+
+    testWidgets('documents sensor+manual separation, streak grace rule, and local SQLite privacy', (tester) async {
+      await tester.pumpWidget(_wrapFormulas());
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('Hardware pedometer readings are stored separately'),
+        findsOneWidget,
+      );
+      expect(find.byIcon(AppIcons.streak), findsNWidgets(2));
+
+      await tester.scrollUntilVisible(
+        find.text('100% Local & Private'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('stays intact until midnight'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('SQLite and SharedPreferences'),
+        findsOneWidget,
+      );
+      expect(find.byIcon(AppIcons.shieldCheck), findsOneWidget);
+    });
+
+    testWidgets('navigates cleanly in dark mode with reduced motion via AppPageRoute', (tester) async {
+      await tester.pumpWidget(
+        MotionConfig(
+          enableAmbientLoops: false,
+          child: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: MaterialApp(
+              theme: AppTheme.dark(useGoogleFonts: false),
+              home: Builder(
+                builder: (context) => Scaffold(
+                  body: Center(
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.of(context).push(
+                        AppPageRoute<void>(
+                          builder: (_) => const FormulasInfoScreen(),
+                        ),
+                      ),
+                      child: const Text('Open Dark Formulas'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open Dark Formulas'));
+      await tester.pumpAndSettle();
+      expect(find.text('How StepUp Calculates'), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Open Dark Formulas'), findsOneWidget);
+    });
   });
 }
