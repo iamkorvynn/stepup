@@ -86,5 +86,36 @@ void main() {
       expect(above.subtitle, '12000 steps beyond your daily target.');
       expect(above.isGoalReached, isTrue);
     });
+
+    test('transitions from Building momentum to Past halfway at 50% for non-10k goals', () {
+      final below50 = StepMilestone.evaluate(steps: 2999, goalSteps: 6000);
+      expect(below50.title, 'Building momentum');
+      expect(below50.isGoalReached, isFalse);
+
+      final at50 = StepMilestone.evaluate(steps: 3000, goalSteps: 6000);
+      expect(at50.title, 'Past halfway');
+      expect(at50.isGoalReached, isFalse);
+    });
+
+    test('transitions from Past halfway to Final push at 75% for custom goals', () {
+      final below75 = StepMilestone.evaluate(steps: 5999, goalSteps: 8000);
+      expect(below75.title, 'Past halfway');
+      final at75 = StepMilestone.evaluate(steps: 6000, goalSteps: 8000);
+      expect(at75.title, 'Final push');
+    });
+
+    test('treats 149.9% as Daily goal reached and 150.0% as Unstoppable stride', () {
+      final justUnder = StepMilestone.evaluate(steps: 14999, goalSteps: 10000);
+      expect(justUnder.title, 'Daily goal reached');
+      expect(justUnder.subtitle, '+4999 bonus steps above your goal.');
+
+      final exact150 = StepMilestone.evaluate(steps: 15000, goalSteps: 10000);
+      expect(exact150.title, 'Unstoppable stride');
+    });
+
+    test('handles minimal 1-step goal cleanly across tiers', () {
+      expect(StepMilestone.evaluate(steps: 1, goalSteps: 1).title, 'Daily goal reached');
+      expect(StepMilestone.evaluate(steps: 2, goalSteps: 1).title, 'Unstoppable stride');
+    });
   });
 }
