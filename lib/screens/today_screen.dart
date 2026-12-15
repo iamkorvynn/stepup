@@ -18,6 +18,7 @@ import 'package:stepup/widgets/permission_banner.dart';
 import 'package:stepup/widgets/pressable_scale.dart';
 import 'package:stepup/widgets/shimmer_box.dart';
 import 'package:stepup/widgets/staggered_entrance.dart';
+import 'package:stepup/widgets/stepup_sheet.dart';
 import 'package:stepup/widgets/stepup_snackbar.dart';
 import 'package:stepup/widgets/streak_badge.dart';
 
@@ -41,10 +42,8 @@ class _TodayScreenState extends State<TodayScreen> {
     StepController controller, {
     ManualEntryMode initialMode = ManualEntryMode.add,
   }) async {
-    final result = await showModalBottomSheet<ManualEntryResult>(
+    final result = await showStepUpSheet<ManualEntryResult>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
       builder: (_) => ManualEntrySheet(
         todayKey: controller.todayKey,
         currentDaySteps: controller.todaySteps,
