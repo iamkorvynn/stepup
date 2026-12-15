@@ -2,12 +2,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:stepup/domain/chart_series.dart';
 import 'package:stepup/domain/daily_step_record.dart';
+import 'package:stepup/domain/history_stats.dart';
 import 'package:stepup/domain/unit_system.dart';
 import 'package:stepup/domain/user_settings.dart';
+import 'package:stepup/domain/weekly_trend.dart';
 import 'package:stepup/theme/app_theme.dart';
 import 'package:stepup/theme/motion_config.dart';
+import 'package:stepup/widgets/chart_range_selector.dart';
 import 'package:stepup/widgets/history_day_tile.dart';
 import 'package:stepup/widgets/step_bar_chart.dart';
+import 'package:stepup/widgets/summary_stats_grid.dart';
+import 'package:stepup/widgets/weekly_trend_chip.dart';
 
 Widget _wrap(
   Widget child, {
@@ -124,7 +129,13 @@ void main() {
         width: 260,
       ));
       await tester.pumpAndSettle();
-      expect(find.text('Goal met'), findsOneWidget);
+      expect(find.text('Goal 10,000'), findsOneWidget);
+      final paint = find.byType(CustomPaint).last;
+      final tl = tester.getTopLeft(paint);
+      final sz = tester.getSize(paint);
+      await tester.tapAt(Offset(tl.dx + sz.width * 0.80, tl.dy + sz.height * 0.5));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('12,000 steps · Goal met'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -228,6 +239,86 @@ void main() {
       expect(find.text('Missed'), findsOneWidget);
       expect(find.textContaining(' mi'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('SummaryStatsGrid, WeeklyTrendChip & ChartRangeSelector', () {
+    testWidgets('SummaryStatsGrid displays empty zeros and populated metrics cleanly', (tester) async {
+      await tester.pumpWidget(_wrap(const SummaryStatsGrid(stats: HistoryStats.empty)));
+      await tester.pumpAndSettle();
+      expect(find.text('0 active days'), findsOneWidget);
+      expect(find.text('No days yet'), findsOneWidget);
+
+      await tester.pumpWidget(_wrap(
+        const SummaryStatsGrid(
+          stats: HistoryStats(
+            totalSteps: 45600,
+            dailyAverage: 9120,
+            bestDaySteps: 14250,
+            bestDayKey: '2026-12-14',
+            goalsMetCount: 4,
+            activeDaysCount: 5,
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('9,120'), findsOneWidget);
+      expect(find.text('5 active d'), findsOneWidget);
+      expect(find.text('14,250'), findsOneWidget);
+      expect(find.text('Dec 14'), findsOneWidget);
+      expect(find.text('45,600'), findsOneWidget);
+      expect(find.text('4'), findsOneWidget);
+    });
+
+    testWidgets('WeeklyTrendChip hides when hasComparison is false and formats up/down deltas', (tester) async {
+      await tester.pumpWidget(_wrap(
+        const WeeklyTrendChip(comparison: WeeklyTrendComparison.empty),
+      ));
+      expect(find.textContaining('vs prior 7d'), findsNothing);
+
+      await tester.pumpWidget(_wrap(
+        const WeeklyTrendChip(
+          comparison: WeeklyTrendComparison(
+            currentWindowTotal: 25000,
+            previousWindowTotal: 20000,
+            hasComparison: true,
+          ),
+        ),
+      ));
+      expect(find.text('+5,000 vs prior 7d (+25%)'), findsOneWidget);
+
+      await tester.pumpWidget(_wrap(
+        const WeeklyTrendChip(
+          comparison: WeeklyTrendComparison(
+            currentWindowTotal: 15000,
+            previousWindowTotal: 20000,
+            hasComparison: true,
+          ),
+        ),
+      ));
+      expect(find.text('-5,000 vs prior 7d (-25%)'), findsOneWidget);
+    });
+
+    testWidgets('ChartRangeSelector triggers callback and works under reduced motion', (tester) async {
+      var selected = ChartRange.week;
+      await tester.pumpWidget(_wrap(
+        StatefulBuilder(
+          builder: (context, setState) => ChartRangeSelector(
+            selected: selected,
+            onChanged: (next) => setState(() => selected = next),
+          ),
+        ),
+        disableAnimations: true,
+      ));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('30 Days'));
+      await tester.pumpAndSettle();
+      expect(selected, ChartRange.month);
+
+      await tester.tap(find.text('7 Days'));
+      await tester.pumpAndSettle();
+      expect(selected, ChartRange.week);
     });
   });
 }
