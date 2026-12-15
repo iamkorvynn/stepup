@@ -1,0 +1,76 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:stepup/domain/user_settings.dart';
+import 'package:stepup/services/notification_scheduler.dart';
+import 'package:stepup/services/pedometer_client.dart';
+import 'package:stepup/services/permission_service.dart';
+
+void main() {
+  group('AppPermissionStatus helpers', () {
+    test('isGranted is true only for granted status', () {
+      expect(AppPermissionStatus.granted.isGranted, isTrue);
+      expect(AppPermissionStatus.denied.isGranted, isFalse);
+      expect(AppPermissionStatus.permanentlyDenied.isGranted, isFalse);
+      expect(AppPermissionStatus.unknown.isGranted, isFalse);
+      expect(AppPermissionStatus.unavailable.isGranted, isFalse);
+    });
+
+    test('needsSettings is true only for permanentlyDenied status', () {
+      expect(AppPermissionStatus.permanentlyDenied.needsSettings, isTrue);
+      expect(AppPermissionStatus.denied.needsSettings, isFalse);
+      expect(AppPermissionStatus.granted.needsSettings, isFalse);
+      expect(AppPermissionStatus.unavailable.needsSettings, isFalse);
+    });
+  });
+
+  group('DevicePedometerClient & DevicePermissionService desktop fallback', () {
+    test('DevicePedometerClient reports unsupported on Linux host and emits empty streams', () async {
+      const client = DevicePedometerClient();
+      expect(defaultTargetPlatform, TargetPlatform.linux);
+      expect(client.isSupported, isFalse);
+      expect(await client.stepCountStream.isEmpty, isTrue);
+      expect(await client.pedestrianStatusStream.isEmpty, isTrue);
+    });
+
+    test('DevicePermissionService returns unavailable and false on unsupported host', () async {
+      const perms = DevicePermissionService();
+      expect(
+        await perms.checkActivityRecognition(),
+        AppPermissionStatus.unavailable,
+      );
+      expect(
+        await perms.requestActivityRecognition(),
+        AppPermissionStatus.unavailable,
+      );
+      expect(
+        await perms.checkNotifications(),
+        AppPermissionStatus.unavailable,
+      );
+      expect(
+        await perms.requestNotifications(),
+        AppPermissionStatus.unavailable,
+      );
+      expect(await perms.openSystemAppSettings(), isFalse);
+    });
+  });
+
+  group('LocalNotificationScheduler desktop fallback & constants', () {
+    test('initialize, syncReminders, and cancelAll complete safely on Linux host', () async {
+      final scheduler = LocalNotificationScheduler();
+      await scheduler.initialize();
+      await scheduler.syncReminders(
+        settings: const UserSettings(
+          reminderEnabled: true,
+          eveningNudgeEnabled: true,
+        ),
+        todayGoalMet: false,
+        nowOverride: DateTime(2026, 12, 15, 10, 0),
+      );
+      await scheduler.cancelAll();
+
+      expect(LocalNotificationScheduler.dailyReminderId, 1001);
+      expect(LocalNotificationScheduler.eveningNudgeId, 1002);
+      expect(LocalNotificationScheduler.channelId, 'stepup_reminders');
+    });
+  });
+}
