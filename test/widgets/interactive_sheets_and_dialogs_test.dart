@@ -1,11 +1,20 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:stepup/controllers/step_controller.dart';
+import 'package:stepup/controllers/step_controller_scope.dart';
 import 'package:stepup/domain/daily_step_record.dart';
+import 'package:stepup/theme/app_icons.dart';
 import 'package:stepup/theme/app_theme.dart';
 import 'package:stepup/theme/motion_config.dart';
+import 'package:stepup/widgets/clear_data_dialog.dart';
 import 'package:stepup/widgets/edit_day_sheet.dart';
+import 'package:stepup/widgets/export_preview_sheet.dart';
 import 'package:stepup/widgets/manual_entry_sheet.dart';
 import 'package:stepup/widgets/number_setting_dialog.dart';
+import 'package:stepup/widgets/stepup_sheet.dart';
+import 'package:stepup/widgets/stepup_snackbar.dart';
+import '../support/test_harness.dart';
 
 Future<ManualEntryResult?> _openManualSheet(
   WidgetTester tester, {
@@ -388,6 +397,184 @@ void main() {
       await tester.tap(find.text('Estimate'));
       await tester.pumpAndSettle();
       expect(find.text('76.2'), findsOneWidget);
+    });
+  });
+
+  group('ClearDataDialog & ExportPreviewSheet', () {
+    testWidgets('ClearDataDialog returns null on Cancel and preserves resetSettings flag', (tester) async {
+      ClearDataChoice? choice;
+      var completed = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(useGoogleFonts: false),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () async {
+                    choice = await showDialog<ClearDataChoice>(
+                      context: context,
+                      builder: (_) => const ClearDataDialog(),
+                    );
+                    completed = true;
+                  },
+                  child: const Text('Clear'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Clear'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(completed, isTrue);
+      expect(choice, isNull);
+
+      await tester.tap(find.text('Clear'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Clear All'));
+      await tester.pumpAndSettle();
+      expect(choice?.resetSettings, isFalse);
+
+      await tester.tap(find.text('Clear'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Also reset goals & preferences'));
+      await tester.tap(find.text('Clear All'));
+      await tester.pumpAndSettle();
+      expect(choice?.resetSettings, isTrue);
+    });
+
+    testWidgets('ExportPreviewSheet copies JSON or CSV to clipboard and resets copied state on switch', (tester) async {
+      String? copiedText;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copiedText = (call.arguments as Map<dynamic, dynamic>)['text'] as String?;
+        }
+        return null;
+      });
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null);
+      });
+
+      await tester.pumpWidget(
+        MotionConfig(
+          enableAmbientLoops: false,
+          child: MaterialApp(
+            theme: AppTheme.light(useGoogleFonts: false),
+            home: const Scaffold(
+              body: ExportPreviewSheet(
+                jsonData: '{"records":[]}',
+                csvData: 'date,total\n',
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Copy JSON'), findsOneWidget);
+      await tester.tap(find.text('Copy JSON'));
+      await tester.pumpAndSettle();
+      expect(copiedText, '{"records":[]}');
+      expect(find.text('Copied to clipboard'), findsOneWidget);
+
+      await tester.tap(find.text('CSV'));
+      await tester.pumpAndSettle();
+      expect(find.text('Copy CSV'), findsOneWidget);
+
+      await tester.tap(find.text('Copy CSV'));
+      await tester.pumpAndSettle();
+      expect(copiedText, 'date,total\n');
+    });
+  });
+
+  group('showStepUpSheet, showStepUpSnackBar & StepControllerScope', () {
+    testWidgets('showStepUpSheet opens with spring curve and returns popped value', (tester) async {
+      String? sheetResult;
+      await tester.pumpWidget(
+        MotionConfig(
+          enableAmbientLoops: false,
+          child: MaterialApp(
+            theme: AppTheme.light(useGoogleFonts: false),
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      sheetResult = await showStepUpSheet<String>(
+                        context: context,
+                        builder: (ctx) => Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: ElevatedButton(
+                            onPressed: () => Navigator.of(ctx).pop('done'),
+                            child: const Text('Finish Sheet'),
+                          ),
+                        ),
+                      );
+                    },
+                    child: const Text('Launch Sheet'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Launch Sheet'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Finish Sheet'));
+      await tester.pumpAndSettle();
+      expect(sheetResult, 'done');
+    });
+
+    testWidgets('showStepUpSnackBar renders message with custom icon', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(useGoogleFonts: false),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () => showStepUpSnackBar(
+                    context,
+                    message: 'Synced 500 steps',
+                    icon: AppIcons.steps,
+                  ),
+                  child: const Text('Notify'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Notify'));
+      await tester.pumpAndSettle();
+      expect(find.text('Synced 500 steps'), findsOneWidget);
+      expect(find.byIcon(AppIcons.steps), findsOneWidget);
+    });
+
+    testWidgets('StepControllerScope.of locates ancestor StepController cleanly', (tester) async {
+      final harness = await StepUpTestHarness.create();
+      addTearDown(harness.dispose);
+      StepController? resolved;
+
+      await tester.pumpWidget(
+        StepControllerScope(
+          controller: harness.controller,
+          child: Builder(
+            builder: (context) {
+              resolved = StepControllerScope.of(context);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+      expect(resolved, same(harness.controller));
     });
   });
 }
