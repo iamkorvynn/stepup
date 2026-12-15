@@ -47,6 +47,9 @@ class _TodayScreenState extends State<TodayScreen> {
       builder: (_) => ManualEntrySheet(
         todayKey: controller.todayKey,
         currentDaySteps: controller.todaySteps,
+        stepsLookup: (key) => controller.records
+            .where((r) => r.dateKey == key)
+            .fold<int>(0, (_, r) => r.totalSteps),
         initialMode: initialMode,
       ),
     );

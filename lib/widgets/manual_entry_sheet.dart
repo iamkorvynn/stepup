@@ -30,6 +30,7 @@ class ManualEntrySheet extends StatefulWidget {
     super.key,
     required this.todayKey,
     required this.currentDaySteps,
+    this.stepsLookup,
     this.initialDateKey,
     this.initialMode = ManualEntryMode.add,
     this.allowDateSwitch = true,
@@ -37,6 +38,7 @@ class ManualEntrySheet extends StatefulWidget {
 
   final String todayKey;
   final int currentDaySteps;
+  final int Function(String dateKey)? stepsLookup;
   final String? initialDateKey;
   final ManualEntryMode initialMode;
   final bool allowDateSwitch;
@@ -85,8 +87,14 @@ class _ManualEntrySheetState extends State<ManualEntrySheet> {
       lastDate: today,
     );
     if (picked != null && mounted) {
+      final nextKey = DateKey.fromDateTime(picked);
       setState(() {
-        _selectedDateKey = DateKey.fromDateTime(picked);
+        _selectedDateKey = nextKey;
+        if (_mode == ManualEntryMode.setTotal) {
+          final existing = widget.stepsLookup?.call(nextKey) ??
+              (nextKey == widget.todayKey ? widget.currentDaySteps : 0);
+          _stepsController.text = existing.toString();
+        }
       });
     }
   }
