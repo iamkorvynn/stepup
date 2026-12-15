@@ -375,5 +375,106 @@ void main() {
       expect(find.text('1.99 mi'), findsOneWidget);
       expect(find.text('30 in stride'), findsOneWidget);
     });
+
+    testWidgets('GoalProgressRing handles zero goal in dark mode without throwing', (tester) async {
+      await tester.pumpWidget(_wrapHomeWidget(
+        const GoalProgressRing(steps: 250, goalSteps: 0),
+        dark: true,
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('0%'), findsOneWidget);
+      expect(find.text('250'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('MetricTile renders valueWidget override and omits subtitle when null', (tester) async {
+      await tester.pumpWidget(_wrapHomeWidget(
+        const MetricTile(
+          icon: Icons.local_fire_department_rounded,
+          iconColor: Colors.orange,
+          iconBackground: Colors.white,
+          value: 'ignored',
+          valueWidget: Text('304 kcal'),
+          label: 'Calories',
+        ),
+        dark: true,
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('304 kcal'), findsOneWidget);
+      expect(find.text('ignored'), findsNothing);
+      expect(find.text('Calories'), findsOneWidget);
+    });
+
+    testWidgets('StreakBadge exposes Semantics labels across empty, active, and today-complete states', (tester) async {
+      await tester.pumpWidget(_wrapHomeWidget(
+        const StreakBadge(streakDays: 0, todayGoalMet: false),
+      ));
+      expect(find.bySemanticsLabel(RegExp('^No active streak yet')), findsOneWidget);
+
+      await tester.pumpWidget(_wrapHomeWidget(
+        const StreakBadge(streakDays: 3, todayGoalMet: false),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel(RegExp('^3 day streak')), findsOneWidget);
+
+      await tester.pumpWidget(_wrapHomeWidget(
+        const StreakBadge(streakDays: 3, todayGoalMet: true),
+      ));
+      await tester.pumpAndSettle();
+      expect(
+        find.bySemanticsLabel(RegExp('^3 day streak, today complete')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('ReminderSettingsCard displays Reminders off and collapses time rows when disabled', (tester) async {
+      await tester.pumpWidget(_wrapHomeWidget(
+        SingleChildScrollView(
+          child: ReminderSettingsCard(
+            settings: const UserSettings(
+              reminderEnabled: false,
+              eveningNudgeEnabled: false,
+            ),
+            notificationPermission: AppPermissionStatus.denied,
+            todayGoalMet: false,
+            onToggleReminder: (_) {},
+            onPickReminderTime: () {},
+            onToggleEveningNudge: (_) {},
+            onPickEveningNudgeTime: () {},
+            onRequestNotificationPermission: () {},
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('Reminders off'), findsOneWidget);
+      expect(find.text('Reminder time'), findsNothing);
+      expect(find.text('Evening nudge time'), findsNothing);
+      expect(find.text('Allow'), findsNothing);
+    });
+
+    testWidgets('AnimatedBottomNav cycles through Today, History, and Settings selections cleanly', (tester) async {
+      var index = 0;
+      await tester.pumpWidget(_wrapHomeWidget(
+        StatefulBuilder(
+          builder: (context, setState) => AnimatedBottomNav(
+            currentIndex: index,
+            onTap: (next) => setState(() => index = next),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('History'));
+      await tester.pumpAndSettle();
+      expect(index, 1);
+
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+      expect(index, 2);
+
+      await tester.tap(find.text('Today'));
+      await tester.pumpAndSettle();
+      expect(index, 0);
+    });
   });
 }
