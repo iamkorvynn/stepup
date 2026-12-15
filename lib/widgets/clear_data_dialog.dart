@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:stepup/theme/app_icons.dart';
 
 class ClearDataChoice {
@@ -24,7 +23,7 @@ class _ClearDataDialogState extends State<ClearDataDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return AlertDialog(
-      icon: PhosphorIcon(
+      icon: Icon(
         AppIcons.trash,
         size: 28,
         color: theme.colorScheme.error,

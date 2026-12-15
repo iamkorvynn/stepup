@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:stepup/controllers/step_controller.dart';
 import 'package:stepup/services/permission_service.dart';
 import 'package:stepup/theme/app_colors.dart';
@@ -97,7 +96,7 @@ class PermissionBanner extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Center(
-                      child: PhosphorIcon(icon, size: 20, color: accent),
+                      child: Icon(icon, size: 20, color: accent),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -124,18 +123,18 @@ class PermissionBanner extends StatelessWidget {
                   if (!isUnavailable && !isPermanentlyDenied)
                     FilledButton.tonalIcon(
                       onPressed: onRequestPermission,
-                      icon: const PhosphorIcon(AppIcons.shieldCheck, size: 16),
+                      icon: const Icon(AppIcons.shieldCheck, size: 16),
                       label: const Text('Allow Step Sensor'),
                     ),
                   if (isPermanentlyDenied)
                     FilledButton.tonalIcon(
                       onPressed: onOpenSettings,
-                      icon: const PhosphorIcon(AppIcons.settings, size: 16),
+                      icon: const Icon(AppIcons.settings, size: 16),
                       label: const Text('Open Settings'),
                     ),
                   OutlinedButton.icon(
                     onPressed: onAddManual,
-                    icon: const PhosphorIcon(AppIcons.add, size: 16),
+                    icon: const Icon(AppIcons.add, size: 16),
                     label: const Text('Log Steps Manually'),
                   ),
                 ],

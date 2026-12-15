@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:stepup/theme/app_icons.dart';
 import 'package:stepup/theme/motion_config.dart';
 
@@ -46,7 +45,7 @@ class _ExportPreviewSheetState extends State<ExportPreviewSheet> {
           children: [
             Row(
               children: [
-                const PhosphorIcon(AppIcons.exportData, size: 22),
+                const Icon(AppIcons.exportData, size: 22),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -95,7 +94,7 @@ class _ExportPreviewSheetState extends State<ExportPreviewSheet> {
               onPressed: _copyToClipboard,
               icon: AnimatedSwitcher(
                 duration: MotionConfig.duration(context, MotionConfig.micro),
-                child: PhosphorIcon(
+                child: Icon(
                   _copied ? AppIcons.checkCircle : AppIcons.exportData,
                   key: ValueKey(_copied),
                   size: 18,

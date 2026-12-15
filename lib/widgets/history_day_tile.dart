@@ -1,6 +1,5 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:stepup/domain/daily_step_record.dart';
 import 'package:stepup/domain/date_key.dart';
 import 'package:stepup/domain/step_math.dart';
@@ -62,7 +61,7 @@ class HistoryDayTile extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Center(
-                  child: PhosphorIcon(
+                  child: Icon(
                     record.goalMet ? AppIcons.checkCircle : AppIcons.steps,
                     size: 20,
                     color: record.goalMet
@@ -142,7 +141,7 @@ class HistoryDayTile extends StatelessWidget {
                 ],
               ),
               const SizedBox(width: 4),
-              PhosphorIcon(
+              Icon(
                 AppIcons.edit,
                 size: 16,
                 color: colors.textMuted,

@@ -1,6 +1,5 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:stepup/controllers/step_controller.dart';
 import 'package:stepup/controllers/step_controller_scope.dart';
 import 'package:stepup/domain/unit_system.dart';
@@ -222,28 +221,28 @@ class SettingsScreen extends StatelessWidget {
               child: Column(
                 children: [
                   ListTile(
-                    leading: const PhosphorIcon(AppIcons.target, size: 20),
+                    leading: const Icon(AppIcons.target, size: 20),
                     title: const Text('Daily step goal'),
                     subtitle: Text(
                       '${_numberFormat.format(settings.dailyStepGoal)} steps',
                     ),
-                    trailing: const PhosphorIcon(AppIcons.edit, size: 18),
+                    trailing: const Icon(AppIcons.edit, size: 18),
                     onTap: () => _editDailyGoal(context, controller),
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const PhosphorIcon(AppIcons.ruler, size: 20),
+                    leading: const Icon(AppIcons.ruler, size: 20),
                     title: const Text('Stride length'),
                     subtitle: Text(strideText),
-                    trailing: const PhosphorIcon(AppIcons.edit, size: 18),
+                    trailing: const Icon(AppIcons.edit, size: 18),
                     onTap: () => _editStrideLength(context, controller),
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const PhosphorIcon(AppIcons.weight, size: 20),
+                    leading: const Icon(AppIcons.weight, size: 20),
                     title: const Text('Body weight'),
                     subtitle: Text(weightText),
-                    trailing: const PhosphorIcon(AppIcons.edit, size: 18),
+                    trailing: const Icon(AppIcons.edit, size: 18),
                     onTap: () => _editWeight(context, controller),
                   ),
                   const Divider(height: 1),
@@ -347,7 +346,7 @@ class SettingsScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const PhosphorIcon(AppIcons.shieldCheck, size: 20),
+                      const Icon(AppIcons.shieldCheck, size: 20),
                       const SizedBox(width: 10),
                       Text(
                         'Step Sensor & Permissions',
@@ -374,7 +373,7 @@ class SettingsScreen extends StatelessWidget {
                               AppPermissionStatus.unknown)
                         FilledButton.tonalIcon(
                           onPressed: controller.requestActivityPermission,
-                          icon: const PhosphorIcon(
+                          icon: const Icon(
                             AppIcons.shieldCheck,
                             size: 16,
                           ),
@@ -384,12 +383,12 @@ class SettingsScreen extends StatelessWidget {
                           AppPermissionStatus.permanentlyDenied)
                         FilledButton.tonalIcon(
                           onPressed: controller.openSystemSettings,
-                          icon: const PhosphorIcon(AppIcons.settings, size: 16),
+                          icon: const Icon(AppIcons.settings, size: 16),
                           label: const Text('Open App Settings'),
                         ),
                       OutlinedButton.icon(
                         onPressed: controller.refresh,
-                        icon: const PhosphorIcon(AppIcons.refresh, size: 16),
+                        icon: const Icon(AppIcons.refresh, size: 16),
                         label: const Text('Refresh Status'),
                       ),
                     ],
@@ -406,15 +405,15 @@ class SettingsScreen extends StatelessWidget {
             child: Column(
               children: [
                 ListTile(
-                  leading: const PhosphorIcon(AppIcons.exportData, size: 20),
+                  leading: const Icon(AppIcons.exportData, size: 20),
                   title: const Text('Export step history'),
                   subtitle: const Text('View or copy JSON & CSV offline'),
-                  trailing: const PhosphorIcon(AppIcons.chevronRight, size: 16),
+                  trailing: const Icon(AppIcons.chevronRight, size: 16),
                   onTap: () => _openExport(context, controller),
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: PhosphorIcon(
+                  leading: Icon(
                     AppIcons.trash,
                     size: 20,
                     color: theme.colorScheme.error,

@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:stepup/theme/app_colors.dart';
 import 'package:stepup/theme/app_icons.dart';
 import 'package:stepup/theme/motion_config.dart';
@@ -58,7 +57,7 @@ class GoalCelebrationBanner extends StatelessWidget {
                         shape: BoxShape.circle,
                       ),
                       child: Center(
-                        child: PhosphorIcon(
+                        child: Icon(
                           AppIcons.trophy,
                           size: 20,
                           color: colors.success,
@@ -90,7 +89,7 @@ class GoalCelebrationBanner extends StatelessWidget {
                     IconButton(
                       onPressed: onDismiss,
                       tooltip: 'Dismiss celebration',
-                      icon: PhosphorIcon(
+                      icon: Icon(
                         AppIcons.close,
                         size: 18,
                         color: colors.onSuccessContainer,

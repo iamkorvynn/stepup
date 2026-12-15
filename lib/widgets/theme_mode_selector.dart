@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:stepup/theme/app_icons.dart';
 import 'package:stepup/theme/motion_config.dart';
 
@@ -81,7 +80,7 @@ class ThemeModeSelector extends StatelessWidget {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            PhosphorIcon(
+                            Icon(
                               icon,
                               size: 16,
                               color: active

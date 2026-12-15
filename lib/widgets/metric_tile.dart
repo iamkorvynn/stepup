@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:stepup/theme/app_colors.dart';
 
 /// Compact metric card displaying an icon, numeric headline, and label.
@@ -43,7 +42,7 @@ class MetricTile extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Center(
-                  child: PhosphorIcon(icon, size: 18, color: iconColor),
+                  child: Icon(icon, size: 18, color: iconColor),
                 ),
               ),
               const SizedBox(height: 12),

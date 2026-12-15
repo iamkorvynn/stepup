@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:stepup/domain/reminder_schedule.dart';
 import 'package:stepup/domain/user_settings.dart';
 import 'package:stepup/services/permission_service.dart';
@@ -48,7 +47,7 @@ class ReminderSettingsCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                PhosphorIcon(
+                Icon(
                   anyEnabled ? AppIcons.bellActive : AppIcons.bell,
                   size: 20,
                   color: theme.colorScheme.primary,
@@ -85,7 +84,7 @@ class ReminderSettingsCard extends StatelessWidget {
               child: settings.reminderEnabled
                   ? ListTile(
                       contentPadding: const EdgeInsets.only(left: 4),
-                      leading: const PhosphorIcon(AppIcons.clock, size: 18),
+                      leading: const Icon(AppIcons.clock, size: 18),
                       title: const Text('Reminder time'),
                       trailing: FilledButton.tonal(
                         onPressed: onPickReminderTime,
@@ -115,7 +114,7 @@ class ReminderSettingsCard extends StatelessWidget {
               child: settings.eveningNudgeEnabled
                   ? ListTile(
                       contentPadding: const EdgeInsets.only(left: 4),
-                      leading: const PhosphorIcon(AppIcons.moonStars, size: 18),
+                      leading: const Icon(AppIcons.moonStars, size: 18),
                       title: const Text('Evening nudge time'),
                       trailing: FilledButton.tonal(
                         onPressed: onPickEveningNudgeTime,
@@ -139,7 +138,7 @@ class ReminderSettingsCard extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    PhosphorIcon(
+                    Icon(
                       AppIcons.warning,
                       size: 18,
                       color: colors.streak,

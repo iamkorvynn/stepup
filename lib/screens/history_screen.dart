@@ -1,6 +1,5 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:stepup/controllers/step_controller.dart';
 import 'package:stepup/controllers/step_controller_scope.dart';
 import 'package:stepup/domain/chart_series.dart';
@@ -155,7 +154,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 ),
                 FilledButton.tonalIcon(
                   onPressed: () => _openLogAnyDay(context, controller),
-                  icon: const PhosphorIcon(AppIcons.add, size: 16),
+                  icon: const Icon(AppIcons.add, size: 16),
                   label: const Text('Log Day'),
                 ),
               ],
@@ -235,7 +234,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           tooltip: 'Previous ${_range.label}',
                           onPressed: () =>
                               setState(() => _windowOffset++),
-                          icon: const PhosphorIcon(
+                          icon: const Icon(
                             AppIcons.chevronLeft,
                             size: 18,
                           ),
@@ -259,7 +258,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           onPressed: _windowOffset > 0
                               ? () => setState(() => _windowOffset--)
                               : null,
-                          icon: const PhosphorIcon(
+                          icon: const Icon(
                             AppIcons.chevronRight,
                             size: 18,
                           ),
@@ -328,7 +327,7 @@ class _StreakColumn extends StatelessWidget {
     final theme = Theme.of(context);
     return Row(
       children: [
-        PhosphorIcon(icon, size: 22, color: iconColor),
+        Icon(icon, size: 22, color: iconColor),
         const SizedBox(width: 10),
         Expanded(
           child: Column(

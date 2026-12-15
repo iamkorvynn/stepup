@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:stepup/domain/date_key.dart';
 import 'package:stepup/theme/app_icons.dart';
 import 'package:stepup/theme/motion_config.dart';
@@ -152,7 +151,7 @@ class _ManualEntrySheetState extends State<ManualEntrySheet> {
                     ),
                     if (widget.allowDateSwitch)
                       ActionChip(
-                        avatar: const PhosphorIcon(AppIcons.calendar, size: 16),
+                        avatar: const Icon(AppIcons.calendar, size: 16),
                         label: Text(dateLabel),
                         onPressed: _pickDate,
                       ),
@@ -164,12 +163,12 @@ class _ManualEntrySheetState extends State<ManualEntrySheet> {
                     ButtonSegment(
                       value: ManualEntryMode.add,
                       label: Text('Add Steps'),
-                      icon: PhosphorIcon(AppIcons.add, size: 16),
+                      icon: Icon(AppIcons.add, size: 16),
                     ),
                     ButtonSegment(
                       value: ManualEntryMode.setTotal,
                       label: Text('Set Day Total'),
-                      icon: PhosphorIcon(AppIcons.edit, size: 16),
+                      icon: Icon(AppIcons.edit, size: 16),
                     ),
                   ],
                   selected: {_mode},
@@ -225,7 +224,7 @@ class _ManualEntrySheetState extends State<ManualEntrySheet> {
                     hintText: _mode == ManualEntryMode.add ? 'e.g. 2500' : 'e.g. 8500',
                     prefixIcon: const Padding(
                       padding: EdgeInsets.all(12),
-                      child: PhosphorIcon(AppIcons.steps, size: 20),
+                      child: Icon(AppIcons.steps, size: 20),
                     ),
                   ),
                   validator: (value) {
@@ -255,14 +254,14 @@ class _ManualEntrySheetState extends State<ManualEntrySheet> {
                     hintText: 'e.g. Treadmill run, evening walk',
                     prefixIcon: Padding(
                       padding: EdgeInsets.all(12),
-                      child: PhosphorIcon(AppIcons.note, size: 20),
+                      child: Icon(AppIcons.note, size: 20),
                     ),
                   ),
                 ),
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   onPressed: _submit,
-                  icon: const PhosphorIcon(AppIcons.checkCircle, size: 18),
+                  icon: const Icon(AppIcons.checkCircle, size: 18),
                   label: Text(
                     _mode == ManualEntryMode.add
                         ? 'Save Added Steps'

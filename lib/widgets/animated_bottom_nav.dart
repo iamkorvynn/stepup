@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:stepup/theme/app_icons.dart';
 import 'package:stepup/theme/motion_config.dart';
 
@@ -110,7 +109,7 @@ class AnimatedBottomNav extends StatelessWidget {
                                     child: AnimatedScale(
                                       duration: duration,
                                       scale: selected ? 1.08 : 1.0,
-                                      child: PhosphorIcon(
+                                      child: Icon(
                                         selected
                                             ? item.activeIcon
                                             : item.icon,

@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:stepup/domain/daily_step_record.dart';
 import 'package:stepup/domain/date_key.dart';
 import 'package:stepup/theme/app_icons.dart';
@@ -133,7 +132,7 @@ class _EditDaySheetState extends State<EditDaySheet> {
                     labelText: 'Total steps for this day',
                     prefixIcon: Padding(
                       padding: EdgeInsets.all(12),
-                      child: PhosphorIcon(AppIcons.steps, size: 20),
+                      child: Icon(AppIcons.steps, size: 20),
                     ),
                   ),
                   validator: (value) {
@@ -153,7 +152,7 @@ class _EditDaySheetState extends State<EditDaySheet> {
                     labelText: 'Note (optional)',
                     prefixIcon: Padding(
                       padding: EdgeInsets.all(12),
-                      child: PhosphorIcon(AppIcons.note, size: 20),
+                      child: Icon(AppIcons.note, size: 20),
                     ),
                   ),
                 ),
@@ -172,7 +171,7 @@ class _EditDaySheetState extends State<EditDaySheet> {
                               ),
                             );
                           },
-                          icon: const PhosphorIcon(AppIcons.refresh, size: 16),
+                          icon: const Icon(AppIcons.refresh, size: 16),
                           label: const Text('Clear Manual'),
                         ),
                       ),
@@ -183,7 +182,7 @@ class _EditDaySheetState extends State<EditDaySheet> {
                       child: FilledButton.icon(
                         onPressed: _save,
                         icon:
-                            const PhosphorIcon(AppIcons.checkCircle, size: 18),
+                            const Icon(AppIcons.checkCircle, size: 18),
                         label: const Text('Save Changes'),
                       ),
                     ),

@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:stepup/theme/app_colors.dart';
 import 'package:stepup/theme/app_icons.dart';
 import 'package:stepup/theme/motion_config.dart';
@@ -90,7 +89,7 @@ class _EmptyStepsIllustrationState extends State<EmptyStepsIllustration>
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: widget.onAddSteps,
-              icon: const PhosphorIcon(AppIcons.add, size: 18),
+              icon: const Icon(AppIcons.add, size: 18),
               label: const Text('Log First Steps'),
             ),
           ],
@@ -185,7 +184,7 @@ class _EmptyHistoryIllustrationState extends State<EmptyHistoryIllustration>
             const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: widget.onLogToday,
-              icon: const PhosphorIcon(AppIcons.add, size: 18),
+              icon: const Icon(AppIcons.add, size: 18),
               label: const Text('Add Steps for Any Day'),
             ),
           ],

@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:stepup/controllers/step_controller.dart';
 import 'package:stepup/controllers/step_controller_scope.dart';
 import 'package:stepup/domain/date_key.dart';
@@ -239,7 +238,7 @@ class _TodayScreenState extends State<TodayScreen> {
                             child: FilledButton.icon(
                               onPressed: () =>
                                   _openManualSheet(context, controller),
-                              icon: const PhosphorIcon(AppIcons.add, size: 18),
+                              icon: const Icon(AppIcons.add, size: 18),
                               label: const Text('Add Steps'),
                             ),
                           ),
@@ -258,7 +257,7 @@ class _TodayScreenState extends State<TodayScreen> {
                                 controller,
                                 initialMode: ManualEntryMode.setTotal,
                               ),
-                              icon: const PhosphorIcon(AppIcons.edit, size: 18),
+                              icon: const Icon(AppIcons.edit, size: 18),
                               label: const Text('Edit Today'),
                             ),
                           ),
@@ -273,7 +272,7 @@ class _TodayScreenState extends State<TodayScreen> {
                       children: [500, 1000, 2500]
                           .map(
                             (amount) => ActionChip(
-                              avatar: const PhosphorIcon(
+                              avatar: const Icon(
                                 AppIcons.add,
                                 size: 14,
                               ),
@@ -341,7 +340,7 @@ class _TodayScreenState extends State<TodayScreen> {
                     children: [
                       Row(
                         children: [
-                          PhosphorIcon(
+                          Icon(
                             AppIcons.target,
                             size: 18,
                             color: colors.textMuted,
@@ -377,7 +376,7 @@ class _TodayScreenState extends State<TodayScreen> {
                         const Divider(height: 20),
                         Row(
                           children: [
-                            PhosphorIcon(
+                            Icon(
                               AppIcons.note,
                               size: 16,
                               color: theme.colorScheme.primary,

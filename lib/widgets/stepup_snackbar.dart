@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:stepup/theme/app_icons.dart';
 
-/// Displays a floating Material 3 snackbar with a Phosphor icon.
+/// Displays a floating Material 3 snackbar with a Material Rounded icon.
 void showStepUpSnackBar(
   BuildContext context, {
   required String message,
@@ -16,7 +15,7 @@ void showStepUpSnackBar(
       SnackBar(
         content: Row(
           children: [
-            PhosphorIcon(
+            Icon(
               icon,
               size: 18,
               color: Theme.of(context).colorScheme.inversePrimary,
