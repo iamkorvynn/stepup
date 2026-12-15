@@ -309,5 +309,120 @@ void main() {
       expect(harness.controller.settings.themeMode, ThemeMode.dark);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('picks evening nudge time via TimePickerDialog when enabled', (tester) async {
+      _usePhoneViewport(tester);
+      final harness = await StepUpTestHarness.create();
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp(initialTabIndex: 2));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Evening goal-not-met nudge'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Evening goal-not-met nudge'));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('8:00 PM'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('8:00 PM'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TimePickerDialog), findsOneWidget);
+
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(harness.controller.settings.eveningNudgeEnabled, isTrue);
+    });
+
+    testWidgets('clears both records and settings when Also reset goals & preferences is checked', (tester) async {
+      _usePhoneViewport(tester);
+      final harness = await StepUpTestHarness.create(
+        initialRecords: const [
+          DailyStepRecord(
+            dateKey: '2026-12-15',
+            sensorSteps: 5000,
+            goalSteps: 12000,
+            updatedAtMillis: 100,
+          ),
+        ],
+      );
+      await harness.controller.updateSettings(
+        harness.controller.settings.copyWith(
+          dailyStepGoal: 12000,
+          unitSystem: UnitSystem.imperial,
+          themeMode: ThemeMode.dark,
+        ),
+      );
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp(initialTabIndex: 2));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Clear all local data'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text('Clear all local data'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Clear all local data'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Also reset goals & preferences'));
+      await tester.tap(find.text('Clear All'));
+      await tester.pumpAndSettle();
+
+      expect(harness.controller.records, isEmpty);
+      expect(harness.controller.settings.dailyStepGoal, 10000);
+      expect(harness.controller.settings.unitSystem, UnitSystem.metric);
+      expect(harness.controller.settings.themeMode, ThemeMode.system);
+    });
+
+    testWidgets('shows hardware unavailable description when pedometer is unsupported', (tester) async {
+      _usePhoneViewport(tester);
+      final harness = await StepUpTestHarness.create(pedometerSupported: false);
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp(initialTabIndex: 2));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Step Sensor & Permissions'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Hardware pedometer unavailable on this platform'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Refresh Status button reloads permission status and starts listening', (tester) async {
+      _usePhoneViewport(tester);
+      final harness = await StepUpTestHarness.create(
+        initialActivityPermission: AppPermissionStatus.denied,
+      );
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp(initialTabIndex: 2));
+      await tester.pumpAndSettle();
+
+      harness.permissions.activityStatus = AppPermissionStatus.granted;
+      await tester.scrollUntilVisible(
+        find.text('Refresh Status'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text('Refresh Status'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Refresh Status'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Physical Activity permission granted'), findsOneWidget);
+    });
   });
 }
