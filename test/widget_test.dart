@@ -1,30 +1,40 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:stepup/main.dart';
+import 'support/test_harness.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets(
+    'StepUpApp starts completely empty with zero steps and navigates all tabs',
+    (tester) async {
+      final harness = await StepUpTestHarness.create();
+      addTearDown(harness.dispose);
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+      await tester.pumpWidget(harness.buildApp());
+      await tester.pumpAndSettle();
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+      expect(find.text('Today'), findsWidgets);
+      expect(find.text('0'), findsOneWidget);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
-  });
+      await tester.scrollUntilVisible(
+        find.text('Your day is a blank trail'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Your day is a blank trail'), findsOneWidget);
+
+      await tester.tap(find.text('History'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('No step history yet'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('No step history yet'), findsOneWidget);
+
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+      expect(find.text('Daily step goal'), findsOneWidget);
+    },
+  );
 }
