@@ -82,6 +82,54 @@ void main() {
       );
       expect(clamped.endDateKey, '2026-12-15');
     });
+
+    test('preserves per-day historical goalSnapshot on ChartBarPoint', () {
+      final series = ChartSeriesBuilder.build(
+        range: ChartRange.week,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 10000,
+        records: const [
+          DailyStepRecord(
+            dateKey: '2026-12-14',
+            sensorSteps: 6000,
+            goalSteps: 5000,
+            updatedAtMillis: 100,
+          ),
+        ],
+      );
+      final dec14 = series.points.firstWhere((p) => p.dateKey == '2026-12-14');
+      final dec15 = series.points.firstWhere((p) => p.dateKey == '2026-12-15');
+      expect(dec14.goalSteps, 5000);
+      expect(dec14.goalMet, isTrue);
+      expect(dec14.hasRecord, isTrue);
+      expect(dec15.goalSteps, 10000);
+      expect(dec15.hasRecord, isFalse);
+    });
+
+    test('clamps minimum maxY to 1000 when default goal and steps are very small', () {
+      final series = ChartSeriesBuilder.build(
+        range: ChartRange.week,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 200,
+        records: const [],
+      );
+      expect(series.maxY, 1000);
+      expect(ChartRange.week.label, '7 Days');
+      expect(ChartRange.month.label, '30 Days');
+    });
+
+    test('builds 30-day window offset crossing month boundaries chronologically', () {
+      final prevMonth = ChartSeriesBuilder.build(
+        range: ChartRange.month,
+        todayKey: '2026-03-01',
+        defaultGoalSteps: 10000,
+        records: const [],
+        windowOffset: 1,
+      );
+      expect(prevMonth.points.length, 30);
+      expect(prevMonth.endDateKey, '2026-01-30');
+      expect(prevMonth.startDateKey, '2026-01-01');
+    });
   });
 
   group('ReminderSchedule', () {
