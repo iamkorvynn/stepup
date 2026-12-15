@@ -194,5 +194,24 @@ void main() {
       expect(restored.hashCode, cp.hashCode);
       expect(restored.currentDaySensorSteps, 5500);
     });
+
+    test('handles checkpoint with null baseline or null lastRawBootSteps on same day', () {
+      const partial = SensorCheckpoint(
+        activeDateKey: '2026-12-15',
+        accumulatedBeforeReset: 200,
+        updatedAtMillis: 1000,
+      );
+      final out = StepTrackerMath.processSensorReading(
+        currentCheckpoint: partial,
+        rawBootSteps: 1500,
+        nowDateKey: '2026-12-15',
+        nowMillis: 2000,
+      );
+      expect(out.detectedReboot, isFalse);
+      expect(out.detectedRollover, isFalse);
+      expect(out.sensorStepsForDate, 200);
+      expect(out.checkpoint.dayBaselineRawSteps, 1500);
+      expect(out.checkpoint.lastRawBootSteps, 1500);
+    });
   });
 }
