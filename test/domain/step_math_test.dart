@@ -145,5 +145,51 @@ void main() {
       );
       expect(miles, closeTo(8000.0 / 1609.344, 1e-6));
     });
+
+    test('handles negative weight and negative stride safely in caloriesBurned', () {
+      expect(
+        StepMath.caloriesBurned(steps: 4000, strideLengthMeters: -0.7, weightKg: 70),
+        0.0,
+      );
+      expect(
+        StepMath.caloriesBurned(steps: 4000, strideLengthMeters: 0.75, weightKg: -60),
+        0.0,
+      );
+    });
+
+    test('caloriesBurned scales linearly with step count', () {
+      final c1 = StepMath.caloriesBurned(
+        steps: 3000,
+        strideLengthMeters: 0.762,
+        weightKg: 72,
+      );
+      final c2 = StepMath.caloriesBurned(
+        steps: 6000,
+        strideLengthMeters: 0.762,
+        weightKg: 72,
+      );
+      expect(c2, closeTo(c1 * 2, 1e-6));
+    });
+
+    test('estimatedActiveMinutes rounds half-up at 150 vs 149 steps', () {
+      expect(StepMath.estimatedActiveMinutes(149), 1);
+      expect(StepMath.estimatedActiveMinutes(150), 2);
+      expect(StepMath.estimatedActiveMinutes(250), 3);
+    });
+
+    test('estimateStrideMetersFromHeightCm hits exact lower and upper clamp boundaries', () {
+      expect(StepMath.estimateStrideMetersFromHeightCm(80), 0.35);
+      expect(StepMath.estimateStrideMetersFromHeightCm(340), 1.40);
+      expect(StepMath.estimateStrideMetersFromHeightCm(170), closeTo(0.7055, 1e-4));
+    });
+
+    test('computes ultra-distance 100,000 steps without precision loss', () {
+      final km = StepMath.distanceInUnit(
+        steps: 100000,
+        strideLengthMeters: 0.762,
+        unitSystem: UnitSystem.metric,
+      );
+      expect(km, closeTo(76.2, 1e-6));
+    });
   });
 }
