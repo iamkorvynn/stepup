@@ -35,7 +35,9 @@ class StreakCalculator {
   }) {
     final byDate = <String, DailyStepRecord>{};
     for (final record in records) {
-      byDate[record.dateKey] = record;
+      if (record.dateKey.compareTo(todayKey) <= 0) {
+        byDate[record.dateKey] = record;
+      }
     }
 
     if (byDate.isEmpty) {
