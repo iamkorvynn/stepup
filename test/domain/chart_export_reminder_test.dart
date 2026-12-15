@@ -405,5 +405,63 @@ void main() {
       expect(comp.deltaSteps, 5000);
       expect(comp.percentChange, closeTo(50.0, 1e-6));
     });
+
+    test('ChartSeriesBuilder handles leap-year February in 30-day series cleanly', () {
+      final series = ChartSeriesBuilder.build(
+        range: ChartRange.month,
+        todayKey: '2024-03-01',
+        defaultGoalSteps: 10000,
+        records: const [
+          DailyStepRecord(
+            dateKey: '2024-02-29',
+            sensorSteps: 10500,
+            goalSteps: 10000,
+            updatedAtMillis: 1,
+          ),
+        ],
+      );
+      expect(series.points.length, 30);
+      final leapPt = series.points.firstWhere((p) => p.dateKey == '2024-02-29');
+      expect(leapPt.steps, 10500);
+      expect(leapPt.goalMet, isTrue);
+    });
+
+    test('ExportFormatter CSV header lists all expected columns in order', () {
+      final csv = ExportFormatter.toCsv(
+        records: const [],
+        settings: const UserSettings(),
+      );
+      expect(
+        csv.trim(),
+        'date,sensor_steps,manual_steps,total_steps,goal_steps,goal_met,distance_m,calories_kcal,note',
+      );
+    });
+
+    test('ExportFormatter JSON exports settings metadata and chronological record order', () {
+      final jsonStr = ExportFormatter.toJson(
+        records: const [
+          DailyStepRecord(
+            dateKey: '2026-12-15',
+            sensorSteps: 2000,
+            goalSteps: 10000,
+            updatedAtMillis: 2,
+          ),
+          DailyStepRecord(
+            dateKey: '2026-12-10',
+            sensorSteps: 4000,
+            goalSteps: 10000,
+            updatedAtMillis: 1,
+          ),
+        ],
+        settings: const UserSettings(dailyStepGoal: 9000),
+        exportedAt: DateTime.utc(2026, 12, 15),
+      );
+      final decoded = jsonDecode(jsonStr) as Map<String, dynamic>;
+      final settingsMap = decoded['settings'] as Map<String, dynamic>;
+      expect(settingsMap['dailyStepGoal'], 9000);
+      final list = decoded['records'] as List<dynamic>;
+      expect((list[0] as Map<String, dynamic>)['date'], '2026-12-10');
+      expect((list[1] as Map<String, dynamic>)['date'], '2026-12-15');
+    });
   });
 }
