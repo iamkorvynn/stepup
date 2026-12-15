@@ -115,21 +115,30 @@ class _StepBarChartState extends State<StepBarChart>
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          _tooltipDate.format(
-                            DateKey.parse(selectedPoint.dateKey),
+                        Expanded(
+                          child: Text(
+                            _tooltipDate.format(
+                              DateKey.parse(selectedPoint.dateKey),
+                            ),
+                            style: theme.textTheme.labelMedium,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          style: theme.textTheme.labelMedium,
                         ),
-                        Text(
-                          '${_numberFormat.format(selectedPoint.steps)} steps'
-                          '${selectedPoint.goalMet ? ' · Goal met' : ''}',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: selectedPoint.goalMet
-                                ? colors.success
-                                : theme.colorScheme.primary,
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            '${_numberFormat.format(selectedPoint.steps)} steps'
+                            '${selectedPoint.goalMet ? ' · Goal met' : ''}',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: selectedPoint.goalMet
+                                  ? colors.success
+                                  : theme.colorScheme.primary,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.end,
                           ),
                         ),
                       ],
@@ -140,12 +149,16 @@ class _StepBarChartState extends State<StepBarChart>
                   key: const ValueKey('chart-legend'),
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Tap any bar for details',
-                        style: theme.textTheme.bodySmall,
+                      Expanded(
+                        child: Text(
+                          'Tap any bar for details',
+                          style: theme.textTheme.bodySmall,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -170,6 +183,7 @@ class _StepBarChartState extends State<StepBarChart>
           child: LayoutBuilder(
             builder: (context, constraints) {
               return Semantics(
+                container: true,
                 label: '${widget.series.range.label} step bar chart',
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,

@@ -152,13 +152,15 @@ class _TodayScreenState extends State<TodayScreen> {
                     children: [
                       Text('Today', style: theme.textTheme.headlineMedium),
                       const SizedBox(height: 2),
-                      Row(
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(
                             _headerDate.format(todayDate),
                             style: theme.textTheme.bodySmall,
                           ),
-                          const SizedBox(width: 8),
                           _SensorStatusChip(
                             sensorState: controller.sensorState,
                             pedestrianStatus: controller.pedestrianStatus,
@@ -241,7 +243,10 @@ class _TodayScreenState extends State<TodayScreen> {
                               onPressed: () =>
                                   _openManualSheet(context, controller),
                               icon: const Icon(AppIcons.add, size: 18),
-                              label: const Text('Add Steps'),
+                              label: const FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text('Add Steps'),
+                              ),
                             ),
                           ),
                         ),
@@ -260,7 +265,10 @@ class _TodayScreenState extends State<TodayScreen> {
                                 initialMode: ManualEntryMode.setTotal,
                               ),
                               icon: const Icon(AppIcons.edit, size: 18),
-                              label: const Text('Edit Today'),
+                              label: const FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text('Edit Today'),
+                              ),
                             ),
                           ),
                         ),
@@ -355,8 +363,10 @@ class _TodayScreenState extends State<TodayScreen> {
                         ],
                       ),
                       const SizedBox(height: 10),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      Wrap(
+                        spacing: 16,
+                        runSpacing: 10,
+                        alignment: WrapAlignment.spaceBetween,
                         children: [
                           _SourceStat(
                             label: 'Device sensor',
