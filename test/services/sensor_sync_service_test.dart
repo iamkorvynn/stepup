@@ -109,4 +109,111 @@ void main() {
       expect(rec.sensorSteps, 0);
     });
   });
+
+  group('SensorSyncService midnight rollover & manual preservation', () {
+    test('finalizes previous day sensor steps on midnight rollover and resets new day', () async {
+      await service.applyRawBootSteps(
+        rawBootSteps: 3000,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 10000,
+        nowMillis: 1000,
+      );
+      await service.applyRawBootSteps(
+        rawBootSteps: 3750,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 10000,
+        nowMillis: 2000,
+      );
+
+      final rolled = await service.applyRawBootSteps(
+        rawBootSteps: 4100,
+        todayKey: '2026-12-16',
+        defaultGoalSteps: 10000,
+        nowMillis: 3000,
+      );
+      expect(rolled.dateKey, '2026-12-16');
+      expect(rolled.sensorSteps, 350);
+
+      final prev = await repo.getRecord('2026-12-15');
+      expect(prev?.sensorSteps, 750);
+    });
+
+    test('preserves existing manual adjustments across sensor updates and rollovers', () async {
+      await repo.addManualSteps(
+        dateKey: '2026-12-15',
+        deltaSteps: 1200,
+        defaultGoalSteps: 10000,
+        updatedAtMillis: 500,
+        note: 'Morning jog',
+      );
+      await service.applyRawBootSteps(
+        rawBootSteps: 1000,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 10000,
+        nowMillis: 1000,
+      );
+      final sameDay = await service.applyRawBootSteps(
+        rawBootSteps: 1500,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 10000,
+        nowMillis: 2000,
+      );
+      expect(sameDay.sensorSteps, 500);
+      expect(sameDay.manualSteps, 1200);
+      expect(sameDay.totalSteps, 1700);
+      expect(sameDay.note, 'Morning jog');
+    });
+
+    test('handles rollover when device also rebooted overnight', () async {
+      await service.applyRawBootSteps(
+        rawBootSteps: 5000,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 10000,
+        nowMillis: 1000,
+      );
+      await service.applyRawBootSteps(
+        rawBootSteps: 5800,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 10000,
+        nowMillis: 2000,
+      );
+
+      // Overnight reboot drops raw counter to 90 on the next day.
+      final nextDay = await service.applyRawBootSteps(
+        rawBootSteps: 90,
+        todayKey: '2026-12-16',
+        defaultGoalSteps: 10000,
+        nowMillis: 3000,
+      );
+      expect(nextDay.dateKey, '2026-12-16');
+      expect(nextDay.sensorSteps, 90);
+      final prev = await repo.getRecord('2026-12-15');
+      expect(prev?.sensorSteps, 800);
+    });
+
+    test('preserves historical goalSnapshot when finalizing previous day', () async {
+      await service.applyRawBootSteps(
+        rawBootSteps: 100,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 8000,
+        nowMillis: 1000,
+      );
+      await service.applyRawBootSteps(
+        rawBootSteps: 400,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 8000,
+        nowMillis: 2000,
+      );
+      await service.applyRawBootSteps(
+        rawBootSteps: 500,
+        todayKey: '2026-12-16',
+        defaultGoalSteps: 12000,
+        nowMillis: 3000,
+      );
+      final dec15 = await repo.getRecord('2026-12-15');
+      final dec16 = await repo.getRecord('2026-12-16');
+      expect(dec15?.goalSteps, 8000);
+      expect(dec16?.goalSteps, 12000);
+    });
+  });
 }
