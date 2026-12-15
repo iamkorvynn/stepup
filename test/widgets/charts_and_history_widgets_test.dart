@@ -320,5 +320,64 @@ void main() {
       await tester.pumpAndSettle();
       expect(selected, ChartRange.week);
     });
+
+    testWidgets('HistoryDayTile triggers onEdit when swiped end-to-start without dismissing', (tester) async {
+      var editCalls = 0;
+      const rec = DailyStepRecord(
+        dateKey: '2026-12-15',
+        sensorSteps: 7200,
+        goalSteps: 10000,
+        updatedAtMillis: 1,
+      );
+      await tester.pumpWidget(_wrap(
+        HistoryDayTile(
+          record: rec,
+          settings: const UserSettings(),
+          isToday: true,
+          onEdit: () => editCalls++,
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      await tester.drag(find.byType(HistoryDayTile), const Offset(-260, 0));
+      await tester.pumpAndSettle();
+      expect(editCalls, 1);
+      // Non-destructive swipe keeps the tile visible in the list.
+      expect(find.byType(HistoryDayTile), findsOneWidget);
+    });
+
+    testWidgets('SummaryStatsGrid animates stat transitions when HistoryStats updates', (tester) async {
+      await tester.pumpWidget(_wrap(
+        const SummaryStatsGrid(
+          stats: HistoryStats(
+            totalSteps: 10000,
+            dailyAverage: 5000,
+            bestDaySteps: 6000,
+            bestDayKey: '2026-12-14',
+            goalsMetCount: 1,
+            activeDaysCount: 2,
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('10,000'), findsOneWidget);
+
+      await tester.pumpWidget(_wrap(
+        const SummaryStatsGrid(
+          stats: HistoryStats(
+            totalSteps: 28000,
+            dailyAverage: 7000,
+            bestDaySteps: 11500,
+            bestDayKey: '2026-12-15',
+            goalsMetCount: 3,
+            activeDaysCount: 4,
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('28,000'), findsOneWidget);
+      expect(find.text('11,500'), findsOneWidget);
+      expect(find.text('3'), findsOneWidget);
+    });
   });
 }
