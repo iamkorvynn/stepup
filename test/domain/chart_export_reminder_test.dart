@@ -200,6 +200,58 @@ void main() {
       );
       expect(activePending, 'Nudge at 8:15 PM if under goal');
     });
+
+    test('handles midnight, noon, and month-end rollover in nextOccurrence', () {
+      expect(
+        ReminderSchedule.nextOccurrence(
+          now: DateTime(2026, 12, 31, 23, 59),
+          hour: 0,
+          minute: 0,
+        ),
+        DateTime(2027, 1, 1, 0, 0),
+      );
+      expect(
+        ReminderSchedule.nextOccurrence(
+          now: DateTime(2026, 2, 28, 22, 0),
+          hour: 8,
+          minute: 15,
+        ),
+        DateTime(2026, 3, 1, 8, 15),
+      );
+      expect(ReminderSchedule.formatTime24Or12(0, 0), '12:00 AM');
+      expect(ReminderSchedule.formatTime24Or12(23, 59), '11:59 PM');
+    });
+
+    test('describes daily-only and combined under-goal reminder statuses', () {
+      const dailyOnly = UserSettings(
+        reminderEnabled: true,
+        reminderHour: 7,
+        reminderMinute: 5,
+      );
+      expect(
+        ReminderSchedule.describeStatus(
+          settings: dailyOnly,
+          todayGoalMet: true,
+        ),
+        'Daily at 7:05 AM',
+      );
+
+      const bothActive = UserSettings(
+        reminderEnabled: true,
+        reminderHour: 8,
+        reminderMinute: 30,
+        eveningNudgeEnabled: true,
+        eveningNudgeHour: 19,
+        eveningNudgeMinute: 45,
+      );
+      expect(
+        ReminderSchedule.describeStatus(
+          settings: bothActive,
+          todayGoalMet: false,
+        ),
+        'Daily at 8:30 AM · Nudge at 7:45 PM if under goal',
+      );
+    });
   });
 
   group('ExportFormatter', () {
