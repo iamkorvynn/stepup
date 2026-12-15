@@ -267,5 +267,42 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Instant Page'), findsOneWidget);
     });
+
+    test('StepUpColors.lerp returns same color at t=0 and target at t=1', () {
+      expect(
+        StepUpColors.light.lerp(StepUpColors.dark, 0.0).success,
+        StepUpColors.light.success,
+      );
+      expect(
+        StepUpColors.light.lerp(StepUpColors.dark, 1.0).success,
+        StepUpColors.dark.success,
+      );
+    });
+
+    test('AppTheme dark and light define CardThemeData, InputDecorationTheme, and OutlinedButtonTheme', () {
+      final light = AppTheme.light(useGoogleFonts: false);
+      final dark = AppTheme.dark(useGoogleFonts: false);
+      expect(light.cardTheme.elevation, 0);
+      expect(dark.cardTheme.elevation, 0);
+      expect(light.inputDecorationTheme.filled, isTrue);
+      expect(dark.inputDecorationTheme.filled, isTrue);
+      expect(light.filledButtonTheme.style, isNotNull);
+      expect(dark.outlinedButtonTheme.style, isNotNull);
+    });
+
+    test('MotionConfig constants stay within spec animation timing bounds', () {
+      expect(MotionConfig.micro.inMilliseconds, inInclusiveRange(150, 250));
+      expect(MotionConfig.fast.inMilliseconds, inInclusiveRange(150, 250));
+      expect(MotionConfig.transition.inMilliseconds, inInclusiveRange(300, 450));
+      expect(MotionConfig.staggerStep.inMilliseconds, inInclusiveRange(40, 80));
+    });
+
+    testWidgets('MotionConfig.updateShouldNotify only triggers when enableAmbientLoops changes', (tester) async {
+      const a = MotionConfig(enableAmbientLoops: true, child: SizedBox.shrink());
+      const b = MotionConfig(enableAmbientLoops: true, child: SizedBox.shrink());
+      const c = MotionConfig(enableAmbientLoops: false, child: SizedBox.shrink());
+      expect(a.updateShouldNotify(b), isFalse);
+      expect(a.updateShouldNotify(c), isTrue);
+    });
   });
 }
