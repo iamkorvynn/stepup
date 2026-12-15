@@ -123,5 +123,42 @@ void main() {
       expect(summary.longestStreak, 0);
       expect(summary.todayGoalMet, isFalse);
     });
+
+    test('ignores records dated after todayKey when calculating current streak', () {
+      final summary = StreakCalculator.calculate(
+        records: [
+          _rec('2026-12-14', 10000),
+          _rec('2026-12-15', 10000),
+          _rec('2026-12-16', 12000),
+        ],
+        todayKey: '2026-12-15',
+      );
+      expect(summary.currentStreak, 2);
+      expect(summary.longestStreak, 2);
+      expect(summary.todayGoalMet, isTrue);
+    });
+
+    test('handles single-day historical streak without breaking when today is empty', () {
+      final summary = StreakCalculator.calculate(
+        records: [_rec('2026-12-14', 10500)],
+        todayKey: '2026-12-15',
+      );
+      expect(summary.currentStreak, 1);
+      expect(summary.longestStreak, 1);
+      expect(summary.todayGoalMet, isFalse);
+    });
+
+    test('resets current streak to zero when yesterday was missed and today is empty', () {
+      final summary = StreakCalculator.calculate(
+        records: [
+          _rec('2026-12-12', 11000),
+          _rec('2026-12-13', 11000),
+          _rec('2026-12-14', 4000),
+        ],
+        todayKey: '2026-12-15',
+      );
+      expect(summary.currentStreak, 0);
+      expect(summary.longestStreak, 2);
+    });
   });
 }
