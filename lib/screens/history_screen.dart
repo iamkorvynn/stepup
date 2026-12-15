@@ -16,8 +16,10 @@ import 'package:stepup/widgets/manual_entry_sheet.dart';
 import 'package:stepup/widgets/shimmer_box.dart';
 import 'package:stepup/widgets/staggered_entrance.dart';
 import 'package:stepup/widgets/step_bar_chart.dart';
+import 'package:stepup/widgets/stepup_sheet.dart';
 import 'package:stepup/widgets/stepup_snackbar.dart';
 import 'package:stepup/widgets/summary_stats_grid.dart';
+import 'package:stepup/widgets/weekly_trend_chip.dart';
 
 /// History and analytics screen showing streaks, week/month bar charts,
 /// summary stats, and editable day-by-day step records.
@@ -40,10 +42,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
     StepController controller,
     DailyStepRecord record,
   ) async {
-    final result = await showModalBottomSheet<EditDayResult>(
+    final result = await showStepUpSheet<EditDayResult>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
       builder: (_) => EditDaySheet(record: record),
     );
     if (result == null || !context.mounted) return;
@@ -73,10 +73,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
     BuildContext context,
     StepController controller,
   ) async {
-    final result = await showModalBottomSheet<ManualEntryResult>(
+    final result = await showStepUpSheet<ManualEntryResult>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
       builder: (_) => ManualEntrySheet(
         todayKey: controller.todayKey,
         currentDaySteps: controller.todaySteps,
@@ -267,6 +265,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     ),
                     const SizedBox(height: 6),
                     StepBarChart(series: series),
+                    if (_range == ChartRange.week) ...[
+                      const SizedBox(height: 10),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: WeeklyTrendChip(
+                          comparison: controller.computeWeeklyTrend(
+                            windowOffset: _windowOffset,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
