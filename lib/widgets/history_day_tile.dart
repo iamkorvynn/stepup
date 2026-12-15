@@ -6,6 +6,7 @@ import 'package:stepup/domain/step_math.dart';
 import 'package:stepup/domain/user_settings.dart';
 import 'package:stepup/theme/app_colors.dart';
 import 'package:stepup/theme/app_icons.dart';
+import 'package:stepup/theme/motion_config.dart';
 import 'package:stepup/widgets/pressable_scale.dart';
 
 /// Card representing one day in the step history list with goal badge,
@@ -43,10 +44,45 @@ class HistoryDayTile extends StatelessWidget {
       weightKg: settings.weightKg,
     );
 
-    return PressableScale(
-      onTap: onEdit,
-      pressedScale: 0.985,
-      child: Card(
+    return Dismissible(
+      key: ValueKey('history-tile-${record.dateKey}'),
+      direction: DismissDirection.endToStart,
+      movementDuration: MotionConfig.duration(context, MotionConfig.transition),
+      dismissThresholds: const {DismissDirection.endToStart: 0.25},
+      confirmDismiss: (_) async {
+        onEdit();
+        return false;
+      },
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.primaryContainer,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              AppIcons.edit,
+              size: 18,
+              color: theme.colorScheme.onPrimaryContainer,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              'Edit',
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.onPrimaryContainer,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+      child: PressableScale(
+        onTap: onEdit,
+        pressedScale: 0.985,
+        child: Card(
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Row(
@@ -151,6 +187,7 @@ class HistoryDayTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }
