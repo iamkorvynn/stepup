@@ -109,5 +109,20 @@ void main() {
       expect(a == a.copyWith(themeMode: ThemeMode.light), isFalse);
       expect(a == a.copyWith(reminderHour: 11), isFalse);
     });
+
+    test('fromJson clamps out-of-range numeric values via sanitized', () {
+      final restored = UserSettings.fromJson({
+        'dailyStepGoal': 9999999,
+        'strideLengthMeters': 0.01,
+        'weightKg': 999.0,
+        'reminderHour': 40,
+        'reminderMinute': -5,
+      });
+      expect(restored.dailyStepGoal, UserSettings.maxDailyStepGoal);
+      expect(restored.strideLengthMeters, UserSettings.minStrideLengthMeters);
+      expect(restored.weightKg, UserSettings.maxWeightKg);
+      expect(restored.reminderHour, 23);
+      expect(restored.reminderMinute, 0);
+    });
   });
 }

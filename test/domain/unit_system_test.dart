@@ -65,5 +65,12 @@ void main() {
         );
       }
     });
+
+    test('handles zero stride and zero weight without NaN', () {
+      expect(UnitSystem.metric.strideDisplayFromMeters(0), 0.0);
+      expect(UnitSystem.imperial.strideDisplayFromMeters(0), 0.0);
+      expect(UnitSystem.metric.weightDisplayFromKg(0), 0.0);
+      expect(UnitSystem.imperial.weightDisplayFromKg(0), 0.0);
+    });
   });
 }
