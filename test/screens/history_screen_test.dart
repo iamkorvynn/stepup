@@ -1,12 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:stepup/domain/daily_step_record.dart';
+import 'package:stepup/domain/user_settings.dart';
 import 'package:stepup/widgets/history_day_tile.dart';
+import 'package:stepup/widgets/shimmer_box.dart';
 
 import '../support/test_harness.dart';
 
-void _usePhoneViewport(WidgetTester tester) {
-  tester.view.physicalSize = const Size(412, 915);
+void _usePhoneViewport(WidgetTester tester, [Size size = const Size(412, 915)]) {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -132,6 +134,86 @@ void main() {
 
       expect(find.text('10,800'), findsWidgets);
       expect(find.text('Goal met'), findsOneWidget);
+    });
+
+    testWidgets('shows DashboardSkeleton while controller is still loading', (tester) async {
+      _usePhoneViewport(tester);
+      final harness = await StepUpTestHarness.create(initializeController: false);
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp(initialTabIndex: 1));
+      await tester.pump();
+      expect(find.byType(DashboardSkeleton), findsOneWidget);
+    });
+
+    testWidgets('logs steps for any day via Log Day button and clears manual adjustment via EditDaySheet', (tester) async {
+      _usePhoneViewport(tester);
+      final harness = await StepUpTestHarness.create(
+        initialRecords: const [
+          DailyStepRecord(
+            dateKey: '2026-12-15',
+            sensorSteps: 5000,
+            manualSteps: 2000,
+            goalSteps: 10000,
+            updatedAtMillis: 100,
+          ),
+        ],
+      );
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp(initialTabIndex: 1));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Log Day'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('+1,000'));
+      await tester.tap(find.text('Save Added Steps'));
+      await tester.pumpAndSettle();
+      expect(harness.controller.todaySteps, 8000);
+
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byType(HistoryDayTile),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.byType(HistoryDayTile).first);
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(HistoryDayTile).first, const Offset(-260, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit day steps'), findsOneWidget);
+
+      await tester.tap(find.text('Clear Manual'));
+      await tester.pumpAndSettle();
+      expect(harness.controller.todaySteps, 5000);
+    });
+
+    testWidgets('renders HistoryScreen without overflow on 320px dark-mode screen', (tester) async {
+      _usePhoneViewport(tester, const Size(320, 640));
+      final harness = await StepUpTestHarness.create(
+        initialSettings: const UserSettings(themeMode: ThemeMode.dark),
+        initialRecords: const [
+          DailyStepRecord(
+            dateKey: '2026-12-14',
+            sensorSteps: 10500,
+            goalSteps: 10000,
+            updatedAtMillis: 100,
+          ),
+          DailyStepRecord(
+            dateKey: '2026-12-15',
+            sensorSteps: 4200,
+            goalSteps: 10000,
+            updatedAtMillis: 200,
+          ),
+        ],
+      );
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(harness.buildApp(initialTabIndex: 1, disableAnimations: true));
+      await tester.pumpAndSettle();
+      expect(find.text('History'), findsWidgets);
+      expect(tester.takeException(), isNull);
     });
   });
 }
