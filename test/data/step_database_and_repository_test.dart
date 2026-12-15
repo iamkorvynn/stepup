@@ -477,5 +477,143 @@ void main() {
       ]);
       await repo.close();
     });
+
+    test('upsertRecord overwrites existing date row and preserves DESC sort in getAllRecords', () async {
+      final db = await StepDatabase.open(
+        factory: databaseFactoryFfi,
+        pathOverride: inMemoryDatabasePath,
+      );
+      final repo = SqliteStepRepository(db);
+      await repo.upsertRecord(const DailyStepRecord(
+        dateKey: '2026-12-31',
+        sensorSteps: 2000,
+        manualSteps: 500,
+        goalSteps: 10000,
+        note: 'Initial',
+        updatedAtMillis: 10,
+      ));
+      await repo.upsertRecord(const DailyStepRecord(
+        dateKey: '2027-01-01',
+        sensorSteps: 4000,
+        goalSteps: 10000,
+        updatedAtMillis: 20,
+      ));
+      await repo.upsertRecord(const DailyStepRecord(
+        dateKey: '2026-12-31',
+        sensorSteps: 6000,
+        manualSteps: 1500,
+        goalSteps: 8000,
+        note: 'Updated NYE',
+        updatedAtMillis: 30,
+      ));
+
+      final all = await repo.getAllRecords();
+      expect(all.map((r) => r.dateKey).toList(), ['2027-01-01', '2026-12-31']);
+      expect(all.last.totalSteps, 7500);
+      expect(all.last.goalSteps, 8000);
+      expect(all.last.note, 'Updated NYE');
+      await repo.close();
+    });
+
+    test('allows fresh writes after clearAllData wipes records and checkpoints', () async {
+      final db = await StepDatabase.open(
+        factory: databaseFactoryFfi,
+        pathOverride: inMemoryDatabasePath,
+      );
+      final repo = SqliteStepRepository(db);
+      await repo.addManualSteps(
+        dateKey: '2026-12-15',
+        deltaSteps: 3000,
+        defaultGoalSteps: 10000,
+        updatedAtMillis: 100,
+      );
+      await repo.saveSensorCheckpoint(const SensorCheckpoint(
+        activeDateKey: '2026-12-15',
+        lastRawBootSteps: 500,
+        dayBaselineRawSteps: 200,
+        updatedAtMillis: 100,
+      ));
+
+      await repo.clearAllData();
+      expect(await repo.getAllRecords(), isEmpty);
+      expect(await repo.getSensorCheckpoint(), isNull);
+
+      final fresh = await repo.updateSensorSteps(
+        dateKey: '2026-12-16',
+        sensorSteps: 900,
+        defaultGoalSteps: 8500,
+        updatedAtMillis: 200,
+      );
+      expect(fresh.totalSteps, 900);
+      expect(fresh.goalSteps, 8500);
+      await repo.close();
+    });
+
+    test('opens database at schema version 2 with expected tables', () async {
+      final db = await StepDatabase.open(
+        factory: databaseFactoryFfi,
+        pathOverride: inMemoryDatabasePath,
+      );
+      final tables = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name",
+      );
+      final names = tables.map((row) => row['name'] as String).toSet();
+      expect(names, containsAll([
+        StepDatabase.tableDailySteps,
+        StepDatabase.tableSensorCheckpoint,
+      ]));
+      expect(await db.getVersion(), StepDatabase.currentVersion);
+      await db.close();
+    });
+
+    test('addManualSteps ignores empty whitespace note on brand-new day', () async {
+      final db = await StepDatabase.open(
+        factory: databaseFactoryFfi,
+        pathOverride: inMemoryDatabasePath,
+      );
+      final repo = SqliteStepRepository(db);
+      final rec = await repo.addManualSteps(
+        dateKey: '2026-12-15',
+        deltaSteps: 1800,
+        defaultGoalSteps: 9000,
+        updatedAtMillis: 100,
+        note: '   ',
+      );
+      expect(rec.note, isNull);
+      expect(rec.goalSteps, 9000);
+      expect(rec.totalSteps, 1800);
+      await repo.close();
+    });
+
+    test('updateGoalSnapshot persists new goal without altering sensor or manual steps', () async {
+      final db = await StepDatabase.open(
+        factory: databaseFactoryFfi,
+        pathOverride: inMemoryDatabasePath,
+      );
+      final repo = SqliteStepRepository(db);
+      await repo.updateSensorSteps(
+        dateKey: '2026-12-15',
+        sensorSteps: 3400,
+        defaultGoalSteps: 10000,
+        updatedAtMillis: 100,
+      );
+      await repo.addManualSteps(
+        dateKey: '2026-12-15',
+        deltaSteps: 600,
+        defaultGoalSteps: 10000,
+        updatedAtMillis: 200,
+      );
+      await repo.updateGoalSnapshot(
+        dateKey: '2026-12-15',
+        goalSteps: 6500,
+        updatedAtMillis: 300,
+      );
+      final loaded = await repo.getRecord('2026-12-15');
+      expect(loaded?.sensorSteps, 3400);
+      expect(loaded?.manualSteps, 600);
+      expect(loaded?.goalSteps, 6500);
+      expect(loaded?.updatedAtMillis, 300);
+      await repo.close();
+    });
   });
 }
