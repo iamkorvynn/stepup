@@ -115,5 +115,53 @@ void main() {
 
       debugDefaultTargetPlatformOverride = null;
     });
+
+    test('DevicePermissionService returns unavailable across Windows and macOS hosts', () async {
+      for (final platform in [TargetPlatform.windows, TargetPlatform.macOS]) {
+        debugDefaultTargetPlatformOverride = platform;
+        const perms = DevicePermissionService();
+        expect(
+          await perms.checkActivityRecognition(),
+          AppPermissionStatus.unavailable,
+        );
+        expect(
+          await perms.checkNotifications(),
+          AppPermissionStatus.unavailable,
+        );
+        expect(await perms.openSystemAppSettings(), isFalse);
+      }
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    test('LocalNotificationScheduler initialize is idempotent and exposes channel metadata', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final scheduler = LocalNotificationScheduler();
+      await scheduler.initialize();
+      await scheduler.initialize();
+      await scheduler.cancelAll();
+
+      expect(LocalNotificationScheduler.channelName, 'Daily Step Reminders');
+      expect(
+        LocalNotificationScheduler.channelDescription,
+        contains('evening goal nudges'),
+      );
+    });
+
+    test('LocalNotificationScheduler handles fuchsia target platform without throwing', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.fuchsia;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final scheduler = LocalNotificationScheduler();
+      await scheduler.initialize();
+      await scheduler.syncReminders(
+        settings: const UserSettings(
+          reminderEnabled: true,
+          eveningNudgeEnabled: true,
+        ),
+        todayGoalMet: false,
+        nowOverride: DateTime(2026, 12, 15, 19, 30),
+      );
+      await scheduler.cancelAll();
+    });
   });
 }

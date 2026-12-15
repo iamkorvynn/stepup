@@ -295,5 +295,69 @@ void main() {
       expect(cp?.activeDateKey, '2026-12-14');
       expect(cp?.dayBaselineRawSteps, 2700);
     });
+
+    test('duplicate rawBootSteps ticks are idempotent and preserve manual steps', () async {
+      await repo.addManualSteps(
+        dateKey: '2026-12-15',
+        deltaSteps: 900,
+        defaultGoalSteps: 10000,
+        updatedAtMillis: 500,
+        note: 'Track intervals',
+      );
+      await service.applyRawBootSteps(
+        rawBootSteps: 1000,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 10000,
+        nowMillis: 1000,
+      );
+      await service.applyRawBootSteps(
+        rawBootSteps: 1600,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 10000,
+        nowMillis: 2000,
+      );
+      final duplicate = await service.applyRawBootSteps(
+        rawBootSteps: 1600,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 10000,
+        nowMillis: 3000,
+      );
+      expect(duplicate.sensorSteps, 600);
+      expect(duplicate.manualSteps, 900);
+      expect(duplicate.totalSteps, 1500);
+      expect(duplicate.note, 'Track intervals');
+    });
+
+    test('rollover after same-day reboot finalizes accumulated pre- and post-reboot steps', () async {
+      await service.applyRawBootSteps(
+        rawBootSteps: 2000,
+        todayKey: '2026-12-14',
+        defaultGoalSteps: 10000,
+        nowMillis: 1000,
+      );
+      await service.applyRawBootSteps(
+        rawBootSteps: 3200,
+        todayKey: '2026-12-14',
+        defaultGoalSteps: 10000,
+        nowMillis: 2000,
+      );
+      // Mid-day reboot on Dec 14, then 500 steps post-reboot.
+      await service.applyRawBootSteps(
+        rawBootSteps: 500,
+        todayKey: '2026-12-14',
+        defaultGoalSteps: 10000,
+        nowMillis: 3000,
+      );
+      // Midnight rollover to Dec 15 with +250 more steps.
+      final dec15 = await service.applyRawBootSteps(
+        rawBootSteps: 750,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 10000,
+        nowMillis: 4000,
+      );
+      final dec14 = await repo.getRecord('2026-12-14');
+      expect(dec14?.sensorSteps, 1700);
+      expect(dec15.sensorSteps, 250);
+    });
   });
 }
