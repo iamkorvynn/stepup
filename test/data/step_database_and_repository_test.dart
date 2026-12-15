@@ -262,6 +262,58 @@ void main() {
       expect(clamped.totalSteps, 0);
       expect(clamped.note, isNull);
     });
+
+    test('updateSensorSteps clamps negative values and overwrites checkpoint id=1', () async {
+      final updated = await repo.updateSensorSteps(
+        dateKey: '2026-12-15',
+        sensorSteps: -300,
+        defaultGoalSteps: 10000,
+        updatedAtMillis: 100,
+      );
+      expect(updated.sensorSteps, 0);
+
+      await repo.saveSensorCheckpoint(
+        const SensorCheckpoint(
+          activeDateKey: '2026-12-14',
+          lastRawBootSteps: 100,
+          dayBaselineRawSteps: 50,
+          updatedAtMillis: 10,
+        ),
+      );
+      await repo.saveSensorCheckpoint(
+        const SensorCheckpoint(
+          activeDateKey: '2026-12-15',
+          lastRawBootSteps: 500,
+          dayBaselineRawSteps: 100,
+          updatedAtMillis: 20,
+        ),
+      );
+      final loaded = await repo.getSensorCheckpoint();
+      expect(loaded?.activeDateKey, '2026-12-15');
+      expect(loaded?.currentDaySensorSteps, 400);
+    });
+
+    test('getRecordsInRange returns empty outside bounds and respects single-day bounds', () async {
+      await repo.addManualSteps(
+        dateKey: '2026-12-10',
+        deltaSteps: 1000,
+        defaultGoalSteps: 10000,
+        updatedAtMillis: 10,
+      );
+      await repo.addManualSteps(
+        dateKey: '2026-12-12',
+        deltaSteps: 2000,
+        defaultGoalSteps: 10000,
+        updatedAtMillis: 20,
+      );
+      expect(
+        await repo.getRecordsInRange('2026-12-13', '2026-12-15'),
+        isEmpty,
+      );
+      final single = await repo.getRecordsInRange('2026-12-10', '2026-12-10');
+      expect(single.length, 1);
+      expect(single.first.totalSteps, 1000);
+    });
   });
 
   group('SharedPreferencesSettingsRepository', () {
@@ -292,6 +344,23 @@ void main() {
 
       await repo.resetSettings();
       expect(await repo.loadSettings(), const UserSettings());
+    });
+
+    test('falls back on non-object JSON and sanitizes out-of-range stored values', () async {
+      SharedPreferences.setMockInitialValues({
+        SharedPreferencesSettingsRepository.settingsKey: '[1, 2, 3]',
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final repo = SharedPreferencesSettingsRepository(prefs);
+      expect(await repo.loadSettings(), const UserSettings());
+
+      await prefs.setString(
+        SharedPreferencesSettingsRepository.settingsKey,
+        '{"dailyStepGoal": 50, "weightKg": 999}',
+      );
+      final sanitized = await repo.loadSettings();
+      expect(sanitized.dailyStepGoal, UserSettings.minDailyStepGoal);
+      expect(sanitized.weightKg, UserSettings.maxWeightKg);
     });
   });
 }
