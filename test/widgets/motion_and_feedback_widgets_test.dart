@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:stepup/theme/app_theme.dart';
 import 'package:stepup/theme/motion_config.dart';
+import 'package:stepup/widgets/empty_illustrations.dart';
 import 'package:stepup/widgets/pressable_scale.dart';
 import 'package:stepup/widgets/staggered_entrance.dart';
 
@@ -79,6 +80,53 @@ void main() {
       await tester.tap(find.text('Tap Reduced'));
       await tester.pumpAndSettle();
       expect(taps, 1);
+    });
+  });
+
+  group('EmptyStepsIllustration & EmptyHistoryIllustration', () {
+    testWidgets('EmptyStepsIllustration animates trail and triggers onAddSteps CTA', (tester) async {
+      var tapped = 0;
+      await tester.pumpWidget(_wrapMotion(
+        EmptyStepsIllustration(onAddSteps: () => tapped++),
+      ));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(find.text('Your day is a blank trail'), findsOneWidget);
+      await tester.tap(find.text('Log First Steps'));
+      expect(tapped, 1);
+    });
+
+    testWidgets('EmptyStepsIllustration renders immediately under dark mode and reduced motion', (tester) async {
+      await tester.pumpWidget(_wrapMotion(
+        EmptyStepsIllustration(onAddSteps: () {}),
+        dark: true,
+        disableAnimations: true,
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('Log First Steps'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('EmptyHistoryIllustration animates bars and triggers onLogToday CTA', (tester) async {
+      var tapped = 0;
+      await tester.pumpWidget(_wrapMotion(
+        EmptyHistoryIllustration(onLogToday: () => tapped++),
+      ));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(find.text('No step history yet'), findsOneWidget);
+      await tester.tap(find.text('Add Steps for Any Day'));
+      expect(tapped, 1);
+    });
+
+    testWidgets('EmptyHistoryIllustration renders cleanly in dark mode with reduced motion', (tester) async {
+      await tester.pumpWidget(_wrapMotion(
+        EmptyHistoryIllustration(onLogToday: () {}),
+        dark: true,
+        disableAnimations: true,
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('Add Steps for Any Day'), findsOneWidget);
     });
   });
 }
