@@ -100,5 +100,48 @@ void main() {
       expect(a.hashCode, b.hashCode);
       expect(a, isNot(c));
     });
+
+    test('computes delta accurately when dayBaselineRawSteps is zero', () {
+      const cp = SensorCheckpoint(
+        activeDateKey: '2026-12-15',
+        lastRawBootSteps: 2750,
+        dayBaselineRawSteps: 0,
+        accumulatedBeforeReset: 1250,
+      );
+      expect(cp.currentDaySensorSteps, 4000);
+    });
+
+    test('returns accumulatedBeforeReset when lastRawBootSteps is null but accumulated is positive', () {
+      const cp = SensorCheckpoint(
+        activeDateKey: '2026-12-15',
+        accumulatedBeforeReset: 650,
+      );
+      expect(cp.currentDaySensorSteps, 650);
+    });
+
+    test('copyWith preserves existing values when no arguments are passed', () {
+      const cp = SensorCheckpoint(
+        activeDateKey: '2026-12-15',
+        lastRawBootSteps: 500,
+        dayBaselineRawSteps: 100,
+        accumulatedBeforeReset: 50,
+        updatedAtMillis: 99,
+      );
+      expect(cp.copyWith(), cp);
+    });
+
+    test('equality distinguishes activeDateKey, dayBaselineRawSteps, and accumulatedBeforeReset', () {
+      const base = SensorCheckpoint(
+        activeDateKey: '2026-12-15',
+        lastRawBootSteps: 500,
+        dayBaselineRawSteps: 100,
+        accumulatedBeforeReset: 50,
+        updatedAtMillis: 99,
+      );
+      expect(base == base.copyWith(activeDateKey: '2026-12-16'), isFalse);
+      expect(base == base.copyWith(dayBaselineRawSteps: 120), isFalse);
+      expect(base == base.copyWith(accumulatedBeforeReset: 60), isFalse);
+      expect(base == base.copyWith(updatedAtMillis: 100), isFalse);
+    });
   });
 }
