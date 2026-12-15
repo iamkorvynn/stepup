@@ -77,9 +77,11 @@ class GoalProgressRing extends StatelessWidget {
               child: Center(
                 child: Padding(
                   padding: EdgeInsets.all(strokeWidth + 16),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
                       AnimatedSwitcher(
                         duration: MotionConfig.duration(
                           context,
@@ -154,6 +156,7 @@ class GoalProgressRing extends StatelessWidget {
                   ),
                 ),
               ),
+            ),
             ),
           );
         },
