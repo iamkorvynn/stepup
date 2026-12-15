@@ -72,6 +72,9 @@ class StepController extends ChangeNotifier {
   String? get sensorErrorMessage => _sensorErrorMessage;
   int get goalReachedEvents => _goalReachedEvents;
 
+  @visibleForTesting
+  Future<void> get pendingSensorWork => _sensorQueue;
+
   String get todayKey => DateKey.fromDateTime(_clock());
 
   DailyStepRecord get todayRecord {

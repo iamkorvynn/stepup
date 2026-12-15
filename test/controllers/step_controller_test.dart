@@ -135,6 +135,7 @@ void main() {
   });
 
   tearDown(() async {
+    await controller.pendingSensorWork;
     controller.dispose();
     await pedometer.dispose();
     await stepRepo.close();
@@ -189,23 +190,25 @@ void main() {
       await controller.initialize();
       expect(controller.sensorState, SensorStreamState.listening);
 
-      pedometer.stepController.add(5000);
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      Future<void> flushSensor(int rawSteps) async {
+        pedometer.stepController.add(rawSteps);
+        await Future<void>.delayed(Duration.zero);
+        await controller.pendingSensorWork;
+      }
+
+      await flushSensor(5000);
       expect(controller.todaySteps, 0);
 
-      pedometer.stepController.add(5600);
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await flushSensor(5600);
       expect(controller.todaySteps, 600);
 
       // Device reboot same day.
-      pedometer.stepController.add(150);
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await flushSensor(150);
       expect(controller.todaySteps, 750);
 
       // Midnight rollover to 2026-12-16 with +300 steps.
       fakeNow = DateTime(2026, 12, 16, 8, 0);
-      pedometer.stepController.add(450);
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await flushSensor(450);
 
       expect(controller.todayKey, '2026-12-16');
       expect(controller.todaySteps, 300);
