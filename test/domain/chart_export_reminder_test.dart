@@ -5,7 +5,9 @@ import 'package:stepup/domain/chart_series.dart';
 import 'package:stepup/domain/daily_step_record.dart';
 import 'package:stepup/domain/export_formatter.dart';
 import 'package:stepup/domain/reminder_schedule.dart';
+import 'package:stepup/domain/step_milestone.dart';
 import 'package:stepup/domain/user_settings.dart';
+import 'package:stepup/domain/weekly_trend.dart';
 
 void main() {
   group('ChartSeriesBuilder', () {
@@ -42,7 +44,24 @@ void main() {
       expect(month.goalLine, 8000);
     });
 
-    test('supports shifting windowOffset backward', () {
+    test('scales maxY above peaks exceeding daily goal', () {
+      final series = ChartSeriesBuilder.build(
+        range: ChartRange.week,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 8000,
+        records: const [
+          DailyStepRecord(
+            dateKey: '2026-12-15',
+            sensorSteps: 22400,
+            goalSteps: 8000,
+            updatedAtMillis: 100,
+          ),
+        ],
+      );
+      expect(series.maxY, greaterThan(22400));
+    });
+
+    test('supports shifting windowOffset backward and clamps negative offset', () {
       final prevWeek = ChartSeriesBuilder.build(
         range: ChartRange.week,
         todayKey: '2026-12-15',
@@ -53,6 +72,15 @@ void main() {
       expect(prevWeek.endDateKey, '2026-12-08');
       expect(prevWeek.startDateKey, '2026-12-02');
       expect(prevWeek.points.any((p) => p.isToday), isFalse);
+
+      final clamped = ChartSeriesBuilder.build(
+        range: ChartRange.week,
+        todayKey: '2026-12-15',
+        defaultGoalSteps: 10000,
+        records: const [],
+        windowOffset: -3,
+      );
+      expect(clamped.endDateKey, '2026-12-15');
     });
   });
 
@@ -73,6 +101,12 @@ void main() {
         DateTime(2026, 12, 16, 9, 30),
       );
 
+      final exactMinute = DateTime(2026, 12, 15, 9, 30);
+      expect(
+        ReminderSchedule.nextOccurrence(now: exactMinute, hour: 9, minute: 30),
+        DateTime(2026, 12, 16, 9, 30),
+      );
+
       final night = DateTime(2026, 12, 15, 22, 0);
       expect(
         ReminderSchedule.nextOccurrence(now: night, hour: 9, minute: 30),
@@ -80,9 +114,10 @@ void main() {
       );
     });
 
-    test('formats times and describes reminder states accurately', () {
+    test('formats times and describes all reminder combinations accurately', () {
       expect(ReminderSchedule.formatTime24Or12(0, 5), '12:05 AM');
       expect(ReminderSchedule.formatTime24Or12(12, 0), '12:00 PM');
+      expect(ReminderSchedule.formatTime24Or12(13, 45), '1:45 PM');
       expect(ReminderSchedule.formatTime24Or12(20, 30), '8:30 PM');
 
       expect(
@@ -93,7 +128,7 @@ void main() {
         'Reminders off',
       );
 
-      final activeStatus = ReminderSchedule.describeStatus(
+      final activePaused = ReminderSchedule.describeStatus(
         settings: const UserSettings(
           reminderEnabled: true,
           reminderHour: 9,
@@ -104,13 +139,39 @@ void main() {
         ),
         todayGoalMet: true,
       );
-      expect(activeStatus, contains('Daily at 9:00 AM'));
-      expect(activeStatus, contains('Evening nudge paused'));
+      expect(activePaused, contains('Daily at 9:00 AM'));
+      expect(activePaused, contains('Evening nudge paused'));
+
+      final activePending = ReminderSchedule.describeStatus(
+        settings: const UserSettings(
+          eveningNudgeEnabled: true,
+          eveningNudgeHour: 20,
+          eveningNudgeMinute: 15,
+        ),
+        todayGoalMet: false,
+      );
+      expect(activePending, 'Nudge at 8:15 PM if under goal');
     });
   });
 
   group('ExportFormatter', () {
-    test('exports sorted JSON and CSV with escaped notes', () {
+    test('exports empty history cleanly in JSON and CSV', () {
+      final jsonStr = ExportFormatter.toJson(
+        records: const [],
+        settings: const UserSettings(),
+        exportedAt: DateTime.utc(2026, 12, 15),
+      );
+      final decoded = jsonDecode(jsonStr) as Map<String, dynamic>;
+      expect(decoded['records'], isEmpty);
+
+      final csv = ExportFormatter.toCsv(
+        records: const [],
+        settings: const UserSettings(),
+      );
+      expect(csv.trim().split('\n').length, 1);
+    });
+
+    test('exports sorted JSON and CSV with escaped commas, quotes, and newlines', () {
       const settings = UserSettings(dailyStepGoal: 8000);
       const records = [
         DailyStepRecord(
@@ -118,7 +179,7 @@ void main() {
           sensorSteps: 5000,
           manualSteps: 1000,
           goalSteps: 8000,
-          note: 'Walk, "park"',
+          note: 'Walk, "park"\nLoop',
           updatedAtMillis: 100,
         ),
         DailyStepRecord(
@@ -139,14 +200,58 @@ void main() {
       expect(decoded['app'], 'StepUp');
       final exportedRecords = decoded['records'] as List<dynamic>;
       expect(exportedRecords.length, 2);
-      expect((exportedRecords.first as Map<String, dynamic>)['date'], '2026-12-14');
+      expect(
+        (exportedRecords.first as Map<String, dynamic>)['date'],
+        '2026-12-14',
+      );
 
       final csv = ExportFormatter.toCsv(records: records, settings: settings);
-      final lines = csv.trim().split('\n');
-      expect(lines.length, 3);
-      expect(lines.first, contains('total_steps'));
-      expect(lines[1], startsWith('2026-12-14,8500,0,8500'));
-      expect(lines[2], contains('"Walk, ""park"""'));
+      expect(csv, contains('2026-12-14,8500,0,8500'));
+      expect(csv, contains('"Walk, ""park""\nLoop"'));
+    });
+  });
+
+  group('StepMilestone & WeeklyTrendCalculator', () {
+    test('evaluates all 5 StepMilestone tiers accurately', () {
+      expect(StepMilestone.evaluate(steps: 0, goalSteps: 10000).title, 'Fresh start');
+      expect(StepMilestone.evaluate(steps: 2000, goalSteps: 10000).title, 'Building momentum');
+      expect(StepMilestone.evaluate(steps: 5500, goalSteps: 10000).title, 'Past halfway');
+      expect(StepMilestone.evaluate(steps: 8000, goalSteps: 10000).title, 'Final push');
+      expect(StepMilestone.evaluate(steps: 10000, goalSteps: 10000).isGoalReached, isTrue);
+      expect(StepMilestone.evaluate(steps: 15000, goalSteps: 10000).title, 'Unstoppable stride');
+    });
+
+    test('WeeklyTrendCalculator compares current 7d vs previous 7d', () {
+      expect(
+        WeeklyTrendCalculator.compare(
+          records: const [],
+          endDateKey: '2026-12-15',
+        ),
+        WeeklyTrendComparison.empty,
+      );
+
+      final comp = WeeklyTrendCalculator.compare(
+        records: const [
+          DailyStepRecord(
+            dateKey: '2026-12-05',
+            sensorSteps: 10000,
+            goalSteps: 10000,
+            updatedAtMillis: 1,
+          ),
+          DailyStepRecord(
+            dateKey: '2026-12-12',
+            sensorSteps: 15000,
+            goalSteps: 10000,
+            updatedAtMillis: 1,
+          ),
+        ],
+        endDateKey: '2026-12-15',
+      );
+      expect(comp.hasComparison, isTrue);
+      expect(comp.currentWindowTotal, 15000);
+      expect(comp.previousWindowTotal, 10000);
+      expect(comp.deltaSteps, 5000);
+      expect(comp.percentChange, closeTo(50.0, 1e-6));
     });
   });
 }
