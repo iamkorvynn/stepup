@@ -4,13 +4,16 @@ import 'package:stepup/controllers/step_controller.dart';
 import 'package:stepup/controllers/step_controller_scope.dart';
 import 'package:stepup/domain/unit_system.dart';
 import 'package:stepup/domain/user_settings.dart';
+import 'package:stepup/screens/formulas_info_screen.dart';
 import 'package:stepup/services/permission_service.dart';
 import 'package:stepup/theme/app_icons.dart';
+import 'package:stepup/theme/app_page_route.dart';
 import 'package:stepup/widgets/clear_data_dialog.dart';
 import 'package:stepup/widgets/export_preview_sheet.dart';
 import 'package:stepup/widgets/number_setting_dialog.dart';
 import 'package:stepup/widgets/reminder_settings_card.dart';
 import 'package:stepup/widgets/staggered_entrance.dart';
+import 'package:stepup/widgets/stepup_sheet.dart';
 import 'package:stepup/widgets/stepup_snackbar.dart';
 import 'package:stepup/widgets/theme_mode_selector.dart';
 
@@ -151,10 +154,8 @@ class SettingsScreen extends StatelessWidget {
     BuildContext context,
     StepController controller,
   ) async {
-    await showModalBottomSheet<void>(
+    await showStepUpSheet<void>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
       builder: (_) => ExportPreviewSheet(
         jsonData: controller.exportJson(),
         csvData: controller.exportCsv(),
@@ -404,6 +405,20 @@ class SettingsScreen extends StatelessWidget {
           child: Card(
             child: Column(
               children: [
+                ListTile(
+                  leading: const Icon(AppIcons.target, size: 20),
+                  title: const Text('How StepUp calculates'),
+                  subtitle: const Text('Formulas, sensor merge rule & privacy'),
+                  trailing: const Icon(AppIcons.chevronRight, size: 16),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      AppPageRoute<void>(
+                        builder: (_) => const FormulasInfoScreen(),
+                      ),
+                    );
+                  },
+                ),
+                const Divider(height: 1),
                 ListTile(
                   leading: const Icon(AppIcons.exportData, size: 20),
                   title: const Text('Export step history'),
