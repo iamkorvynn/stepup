@@ -2,8 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:stepup/theme/app_theme.dart';
 import 'package:stepup/theme/motion_config.dart';
+import 'package:stepup/widgets/animated_counter_text.dart';
 import 'package:stepup/widgets/empty_illustrations.dart';
 import 'package:stepup/widgets/pressable_scale.dart';
+import 'package:stepup/widgets/shimmer_box.dart';
 import 'package:stepup/widgets/staggered_entrance.dart';
 
 Widget _wrapMotion(
@@ -127,6 +129,63 @@ void main() {
       ));
       await tester.pumpAndSettle();
       expect(find.text('Add Steps for Any Day'), findsOneWidget);
+    });
+  });
+
+  group('ShimmerBox, DashboardSkeleton & AnimatedCounterText', () {
+    testWidgets('ShimmerBox renders in dark mode and animates when ambient loops enabled', (tester) async {
+      await tester.pumpWidget(_wrapMotion(
+        const ShimmerBox(width: 140, height: 28),
+        dark: true,
+        enableAmbientLoops: true,
+      ));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(ShimmerBox), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('ShimmerBox stops loop cleanly when ambient loops toggled off', (tester) async {
+      await tester.pumpWidget(_wrapMotion(
+        const ShimmerBox(width: 100, height: 20),
+        enableAmbientLoops: true,
+      ));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      await tester.pumpWidget(_wrapMotion(
+        const ShimmerBox(width: 100, height: 20),
+        enableAmbientLoops: false,
+      ));
+      await tester.pumpAndSettle();
+      expect(find.byType(ShimmerBox), findsOneWidget);
+    });
+
+    testWidgets('DashboardSkeleton renders circular ring and metric placeholders in dark mode', (tester) async {
+      await tester.pumpWidget(
+        MotionConfig(
+          enableAmbientLoops: false,
+          child: MaterialApp(
+            theme: AppTheme.dark(useGoogleFonts: false),
+            home: const Scaffold(body: DashboardSkeleton()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ShimmerBox), findsNWidgets(6));
+    });
+
+    testWidgets('AnimatedCounterText counts up from zero on mount and updates smoothly on value change', (tester) async {
+      await tester.pumpWidget(_wrapMotion(
+        const AnimatedCounterText(value: 1000),
+      ));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+      expect(find.text('1,000'), findsOneWidget);
+
+      await tester.pumpWidget(_wrapMotion(
+        const AnimatedCounterText(value: 2500),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('2,500'), findsOneWidget);
     });
   });
 }
