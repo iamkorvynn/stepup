@@ -116,5 +116,18 @@ void main() {
       expect(cleared.note, isNull);
       expect(cleared == original, isFalse);
     });
+
+    test('fromMap handles missing nullable fields and negative sensor values cleanly', () {
+      final restored = DailyStepRecord.fromMap({
+        'date_key': '2026-12-15',
+        'sensor_steps': -40,
+        'manual_steps': 250,
+        'goal_steps': 10000,
+      });
+      expect(restored.safeSensorSteps, 0);
+      expect(restored.totalSteps, 250);
+      expect(restored.note, isNull);
+      expect(restored.updatedAtMillis, 0);
+    });
   });
 }

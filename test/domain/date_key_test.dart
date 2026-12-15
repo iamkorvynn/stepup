@@ -119,5 +119,12 @@ void main() {
       expect(DateKey.trailingDays('2026-12-15', 0), isEmpty);
       expect(DateKey.trailingDays('2026-12-15', -2), isEmpty);
     });
+
+    test('validates century leap-year rules 1900 vs 2000', () {
+      expect(DateKey.isValid('2000-02-29'), isTrue);
+      expect(DateKey.isValid('1900-02-29'), isFalse);
+      expect(DateKey.isValid('2026-04-31'), isFalse);
+      expect(DateKey.isValid('2026-00-10'), isFalse);
+    });
   });
 }
