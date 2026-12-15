@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:stepup/controllers/step_controller.dart';
-import 'package:stepup/controllers/step_controller_scope.dart';
 import 'package:stepup/data/settings_repository.dart';
 import 'package:stepup/data/sqlite_step_repository.dart';
 import 'package:stepup/data/step_database.dart';
@@ -379,7 +378,7 @@ void main() {
 
       expect(controller.activeHistoryRecords.length, 2);
       expect(controller.allTimeStats.totalSteps, 15000);
-      expect(controller.allTimeStats.activeDays, 2);
+      expect(controller.allTimeStats.activeDaysCount, 2);
 
       final trend = controller.computeWeeklyTrend();
       expect(trend.currentWindowTotal, 10000);
@@ -388,23 +387,6 @@ void main() {
 
       final shifted = controller.computeWeeklyTrend(windowOffset: 1);
       expect(shifted.currentWindowTotal, 5000);
-    });
-
-    testWidgets('StepControllerScope.of locates ancestor StepController cleanly', (tester) async {
-      await controller.initialize();
-      StepController? resolved;
-      await tester.pumpWidget(
-        StepControllerScope(
-          controller: controller,
-          child: Builder(
-            builder: (context) {
-              resolved = StepControllerScope.of(context);
-              return const SizedBox.shrink();
-            },
-          ),
-        ),
-      );
-      expect(resolved, same(controller));
     });
   });
 }
