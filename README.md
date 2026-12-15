@@ -49,3 +49,75 @@ Reminders are **fully wired and scheduled** via `LocalNotificationScheduler` ([`
 - **Daily walk reminder:** Schedules a recurring local notification at the user's chosen time (`AndroidScheduleMode.inexactAllowWhileIdle`, `DateTimeComponents.time`).
 - **Evening goal-not-met nudge:** Schedules an evening reminder at the user's chosen time and passes `skipToday: todayGoalMet` to `ReminderSchedule.nextOccurrence` whenever steps cross or drop below the daily goal, skipping today's nudge once the goal is reached.
 - On unsupported desktop/test hosts, `LocalNotificationScheduler` degrades safely to a no-op while persisting reminder preferences in `SharedPreferences`.
+
+## Design, Icons & Typography
+
+- **Palette:** Material 3 warm athletic terracotta primary (`#E05224` light / `#FF784F` dark) paired with forest teal secondary (`#0F766E` / `#2DD4BF`) and streak amber (`#D97706` / `#FBBF24`) via `StepUpColors` `ThemeExtension` ([`lib/theme/app_colors.dart`](lib/theme/app_colors.dart)).
+- **Typography:** `Plus Jakarta Sans` via `google_fonts` (`AppTypography`, [`lib/theme/app_typography.dart`](lib/theme/app_typography.dart)) with `FontFeature.tabularFigures()` on step counters, metrics, and chart readouts.
+- **Icon Set (Material Rounded Fallback Disclosure):**
+  - The asset stack defaults to Phosphor Icons, **however `phosphor_flutter` `2.1.0` fails to compile on Dart `3.14` (`IconData` is `final` and marked `@RecordUse`, which `PhosphorIconData` extends)**.
+  - Accordingly, StepUp uses **Material Rounded (`Icons.*_rounded`) uniformly across the entire app** via [`lib/theme/app_icons.dart`](lib/theme/app_icons.dart), with zero mixed icon sets.
+- **Empty States:** Coded `CustomPainter` animated illustrations (`EmptyStepsIllustration` and `EmptyHistoryIllustration` in [`lib/widgets/empty_illustrations.dart`](lib/widgets/empty_illustrations.dart)) rather than external Lottie/Rive downloads.
+
+## Animations Per Screen
+
+All motion timings and reduced-motion rules are centralized in `MotionConfig` ([`lib/theme/motion_config.dart`](lib/theme/motion_config.dart)), honoring `MediaQuery.disableAnimationsOf` (shortening durations to `Duration.zero` when reduced motion is enabled) and gating ambient loops behind `MotionConfig.enableAmbientLoops` so widget tests settle cleanly:
+
+- **Navigation Shell & App Root (`StepUpApp`, `StepUpShell`, `AnimatedBottomNav`):**
+  - `AnimatedPositioned` sliding pill indicator, `AnimatedScale` active icon pop (`1.08x`), and `AnimatedDefaultTextStyle` label transition in `AnimatedBottomNav`.
+  - Directional `FadeTransition` + `SlideTransition` (`±0.04` X offset, `340ms` `easeOutCubic`) on tab switches in `StepUpShell`.
+  - `MaterialApp` theme cross-fade (`340ms` `easeOutCubic`) when toggling System/Light/Dark mode.
+- **Today Screen (`TodayScreen`):**
+  - `DashboardSkeleton` with `ShimmerBox` gradient sweep while loading.
+  - `StaggeredEntrance` (`50ms` stagger steps, fade + subtle upward slide via `flutter_animate`) across header, hero card, metrics, and source breakdown.
+  - `GoalProgressRing`: `620ms` `TweenAnimationBuilder` arc sweep (`_GoalRingPainter` with `SweepGradient`), `AnimatedCounterText` (`520ms` count-up/down), `AnimatedSwitcher` badge cross-fade (`%` ↔ `GOAL MET`), and `AnimatedContainer` glow when goal is met.
+  - `GoalCelebrationBanner`: spring `SizeTransition` + `FadeTransition` reveal/dismiss (`Curves.easeOutBack`).
+  - `StreakBadge` & `_SensorStatusChip`: `AnimatedContainer` color/border morph + `AnimatedSwitcher` scale/fade label updates.
+  - `PressableScale` (`180ms`, `0.96` scale with `Curves.easeOutBack`) on primary action buttons, `MetricTile` `AnimatedSwitcher` value cross-fades, coded `_TrailStepsPainter` path-drawing animation on empty state, and `RefreshIndicator` pull-to-refresh.
+- **History Screen (`HistoryScreen`):**
+  - `DashboardSkeleton` shimmer while loading and `StaggeredEntrance` card/list entrances.
+  - `ChartRangeSelector`: `AnimatedPositioned` sliding pill + `AnimatedDefaultTextStyle` between `7 Days` and `30 Days`.
+  - `StepBarChart`: `480ms` bar-growth & goal-line sweep (`_StepBarChartPainter`) on mount/range/window changes, plus `AnimatedSwitcher` header tooltip when tapping bars.
+  - `SummaryStatsGrid`: `AnimatedCounterText` numeric count-ups across Daily Average, Best Day, Total Steps, and Goals Met.
+  - `HistoryDayTile`: `Dismissible` end-to-start swipe-to-edit gesture + `PressableScale` tap feedback; `_HorizonBarsPainter` staggered empty-state bar animation.
+- **Settings & Formulas Screens (`SettingsScreen`, `FormulasInfoScreen`) & Sheets:**
+  - `StaggeredEntrance` section reveals, `ThemeModeSelector` `AnimatedPositioned` 3-way sliding indicator, `ReminderSettingsCard` `AnimatedSize` expand/collapse for reminder time pickers, `AppPageRoute` fade + horizontal slide (`340ms`) to `FormulasInfoScreen`, spring-physics `showStepUpSheet` modal bottom sheets, and `ExportPreviewSheet` `AnimatedSwitcher` copy confirmation icon.
+
+## Architecture & Persistence
+
+```
+lib/
+├── main.dart                     # App wiring (SQLite, SharedPreferences, platform services)
+├── app.dart                      # StepUpApp (MaterialApp, MotionConfig, theme cross-fade)
+├── controllers/                  # StepController + StepControllerScope InheritedNotifier
+├── data/                         # StepDatabase (SQLite v1→v2 migration), repositories
+├── domain/                       # Pure models & math (StepTrackerMath, StepMath, StreakCalculator, etc.)
+├── screens/                      # TodayScreen, HistoryScreen, SettingsScreen, FormulasInfoScreen, StepUpShell
+├── services/                     # DevicePedometerClient, DevicePermissionService, LocalNotificationScheduler, SensorSyncService
+├── theme/                        # AppColors, AppIcons, AppTheme, AppTypography, AppPageRoute, MotionConfig
+└── widgets/                      # 25+ reusable animated widgets, charts, sheets & dialogs
+```
+
+- **SQLite (`sqflite`):** `stepup.db` (schema version `2`, with tested `v1 → v2` migration) containing `daily_steps` and `sensor_checkpoint` (`id = 1` singleton row). Starts completely empty.
+- **Preferences (`shared_preferences`):** Persists `UserSettings` JSON with bounds sanitization and graceful fallback on malformed values.
+
+## Build, Run & Test
+
+```bash
+# Static analysis (must report 0 issues)
+flutter analyze
+
+# Full unit, database (sqflite_common_ffi), widget & screen test suite
+flutter test
+
+# Run on a connected Android device or emulator
+flutter run
+
+# Build Android release APK (package: dev.numaan.stepup, versionName: 1.0.0)
+flutter build apk --release
+```
+
+### Verification Notes
+
+- Unit, SQLite (`sqflite_common_ffi`), controller, widget, screen, and app integration tests run against `InMemoryStepRepository` / `sqflite_common_ffi` and fake/desktop-fallback platform clients.
+- Physical Android hardware pedometer sensor streams, OEM background scheduling, and on-device notification delivery cannot be verified in a headless Linux VM and should be smoke-tested on a physical Android device.
