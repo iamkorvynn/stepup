@@ -11,6 +11,7 @@ import 'package:stepup/domain/history_stats.dart';
 import 'package:stepup/domain/step_math.dart';
 import 'package:stepup/domain/streak_calculator.dart';
 import 'package:stepup/domain/user_settings.dart';
+import 'package:stepup/domain/weekly_trend.dart';
 import 'package:stepup/services/notification_scheduler.dart';
 import 'package:stepup/services/pedometer_client.dart';
 import 'package:stepup/services/permission_service.dart';
@@ -136,6 +137,14 @@ class StepController extends ChangeNotifier {
   }
 
   HistoryStats get allTimeStats => HistoryStats.fromRecords(_records);
+
+  WeeklyTrendComparison computeWeeklyTrend({int windowOffset = 0}) {
+    final endKey = DateKey.addDays(todayKey, -(windowOffset * 7));
+    return WeeklyTrendCalculator.compare(
+      records: _records,
+      endDateKey: endKey,
+    );
+  }
 
   Future<void> initialize() async {
     _isLoading = true;
