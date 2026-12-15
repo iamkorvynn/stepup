@@ -4,6 +4,7 @@ import 'package:stepup/domain/date_key.dart';
 import 'package:stepup/domain/history_stats.dart';
 import 'package:stepup/theme/app_colors.dart';
 import 'package:stepup/theme/app_icons.dart';
+import 'package:stepup/widgets/animated_counter_text.dart';
 import 'package:stepup/widgets/metric_tile.dart';
 
 /// 2x2 summary statistics grid for the History screen.
@@ -22,6 +23,9 @@ class SummaryStatsGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = StepUpColors.of(context);
+    final valueStyle = theme.textTheme.titleLarge?.copyWith(
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
     final bestSubtitle = stats.bestDayKey != null
         ? _shortDate.format(DateKey.parse(stats.bestDayKey!))
         : 'No days yet';
@@ -36,6 +40,10 @@ class SummaryStatsGrid extends StatelessWidget {
                 iconColor: theme.colorScheme.primary,
                 iconBackground: theme.colorScheme.primaryContainer,
                 value: _numberFormat.format(stats.dailyAverage),
+                valueWidget: AnimatedCounterText(
+                  value: stats.dailyAverage,
+                  style: valueStyle,
+                ),
                 label: 'Daily Average',
                 subtitle: stats.activeDaysCount == 0
                     ? '0 active days'
@@ -49,6 +57,10 @@ class SummaryStatsGrid extends StatelessWidget {
                 iconColor: colors.streak,
                 iconBackground: colors.streakContainer,
                 value: _numberFormat.format(stats.bestDaySteps),
+                valueWidget: AnimatedCounterText(
+                  value: stats.bestDaySteps,
+                  style: valueStyle,
+                ),
                 label: 'Best Day',
                 subtitle: bestSubtitle,
               ),
@@ -64,6 +76,10 @@ class SummaryStatsGrid extends StatelessWidget {
                 iconColor: theme.colorScheme.secondary,
                 iconBackground: theme.colorScheme.secondaryContainer,
                 value: _numberFormat.format(stats.totalSteps),
+                valueWidget: AnimatedCounterText(
+                  value: stats.totalSteps,
+                  style: valueStyle,
+                ),
                 label: 'Total Steps',
               ),
             ),
@@ -74,6 +90,10 @@ class SummaryStatsGrid extends StatelessWidget {
                 iconColor: colors.success,
                 iconBackground: colors.successContainer,
                 value: '${stats.goalsMetCount}',
+                valueWidget: AnimatedCounterText(
+                  value: stats.goalsMetCount,
+                  style: valueStyle,
+                ),
                 label: 'Goals Met',
               ),
             ),

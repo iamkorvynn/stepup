@@ -11,6 +11,7 @@ class MetricTile extends StatelessWidget {
     required this.value,
     required this.label,
     this.subtitle,
+    this.valueWidget,
   });
 
   final IconData icon;
@@ -19,6 +20,7 @@ class MetricTile extends StatelessWidget {
   final String value;
   final String label;
   final String? subtitle;
+  final Widget? valueWidget;
 
   @override
   Widget build(BuildContext context) {
@@ -46,14 +48,15 @@ class MetricTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              Text(
-                value,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              valueWidget ??
+                  Text(
+                    value,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
               const SizedBox(height: 2),
               Text(
                 label,
